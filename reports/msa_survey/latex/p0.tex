@@ -1,0 +1,8 @@
+\section*{核心结论}
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{演进链：融合结构越来越复杂，上限却由文本编码器决定。}TFN（外积）→ LMF（低秩）解决复杂度；MFN（时间步记忆）→ MulT（跨模态注意力）解决对齐；MISA 解耦表示；MAG-BERT 把非文本降为 BERT 词向量的位移。统一 BERT 特征下，TFN 到 MISA 在 MOSI 上只从 79.08 升到 83.54 \src{MMSA}，而单独微调 BERT 已是 85.2 \src{MAG-BERT T1}。
+\item \textbf{根本瓶颈：非文本模态的有效信息量低。}MISA 去掉语言后 Corr 从 0.761 掉到 0.041 \src{MISA T4}；ALMT 只用语言的 F1（85.2）高于三模态（84.8）\src{MissMAC T1/T4}；MOSEI 的协同信息只有 0.04 bit \src{PID T3}。“信息本来就少”还是“特征丢了信息”，目前分不开。
+\item \textbf{基准饱和，数字不可横比。}MOSI 测试集 686 条，85\% 附近的标准误约 1.4 个百分点 [析]，近年增益多为 0.3–2 个百分点且不报方差。Acc-2 有三种实现；MOSI 视觉特征有 20/35/47 维三个版本；官方代码中存在按指标选模型、在测试集上取最大值的做法。
+\item \textbf{工程瓶颈已解，根本瓶颈未解。}复杂度、对齐已解决；文本依赖、模态不平衡、缺失文本时的鲁棒性、跨库泛化至今未解。MLLM 也没改变：AffectGPT 在 MOSI 上 A+T 为 83.46，加视频后降到 81.30 \src{AffectGPT T2}。
+\end{enumerate}
+\textbf{标注}：[原] 原文自承；[后] 后续论文实验；[码] 官方代码事实；[析] 本报告推断；[?] 未核实；[冲] 来源冲突。\src{} 内为章节 §、公式 Eq、表 T 或代码行号。论文经网页抓取工具转写，存疑处标 [?]。TFN 官方仓库无法公开访问，代码分析用 LMF 作者的非官方实现。符号：$m\in\{l,a,v\}$，$\vv U_m\in\R^{T_m\times d_m}$，$\otimes$ 外积，$\odot$ 逐元素积，$[\cdot;\cdot]$ 拼接。

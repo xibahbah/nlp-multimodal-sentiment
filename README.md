@@ -21,12 +21,15 @@ Values are means ± population standard deviations across five seeds. MAG-BERT's
 
 ## Repository contents
 
-- `src/` contains dataset exploration, masked preprocessing, Ridge evaluation, and exercise checkers.
-- `notebooks/` contains bilingual CH-SIMS and PyTorch exercises. Notebook outputs are cleared.
-- `results/raw_test_results.txt` contains the existing export of all 30 test records.
-- `results/test_results.csv` contains those records in tabular form, using the raw metric scales.
-- `reports/` contains the latest revision, initial reproduction report, short PDF, dataset audit, and NLP/CV research reviews.
-- `docs/` contains the existing experiment design and dataset description.
+- `src/` — dataset exploration, masked preprocessing, Ridge evaluation, and exercise checkers.
+- `notebooks/` — bilingual exercises (start here): `CH-SIMS_练习_中英对照.ipynb` (data cleaning), then `PyTorch_全套练习.ipynb` (81 drills + 7 CH-SIMS tasks).
+- `notebooks/solutions/` — answer keys and the full walkthrough notebook. Outputs are cleared.
+- `results/` — all 30 test records (raw export and CSV).
+- `reports/` — latest revision, reproduction report, short PDF, dataset audit, NLP/CV reviews.
+- `reports/msa_survey/` — MSA literature report (six models, bottlenecks 2023–2026) with LaTeX source.
+- `docs/` — experiment design v2 and dataset description; LaTeX sources in `docs/latex/`.
+- `web/msa_teaching_page.html` — self-contained interactive teaching page (open in a browser).
+- `tools/` — scripts that generate the exercise notebooks and answer keys.
 
 ## Run the local exercises and baseline
 

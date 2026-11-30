@@ -1,0 +1,85 @@
+\section{六个模型}
+\textbf{演进链。}结构主线：TFN（显式交互）→ LMF（降低复杂度）；MFN（时间步融合，依赖对齐）→ MulT（不需要对齐）。表示主线：GloVe → BERT（MISA）→ 在 BERT 内部融合（MAG-BERT）。到 MAG-BERT 时，结构问题已基本工程化解决，表示主线则把“文本主导”推到了极致。
+
+%=====================================================
+\subsection{TFN（EMNLP 2017）}
+\textbf{1 动机}：早期融合只拼接输入，无法区分单/双/三模态动态 \src{§1}；TFN$_{early}$ 为 75.2，TFN 为 77.1 \src{T2}。
+
+\textbf{2 架构}：语言 $(B,T,300)$ → LSTM(128) → FC → $\vv z^l\in\R^{128}$；视觉、声学先在片段内\textbf{均值池化}，再经 3 层 32 单元 ReLU → $\vv z^v,\vv z^a\in\R^{32}$；外积 → $(B,140481)$ → 128 → 128 → 输出（二分类 BCE、五分类 CE、回归 MSE）\src{§4}。
+
+\textbf{3 数学}：
+\begin{equation}
+\vv z^m=\begin{bmatrix}\vv z^l\\1\end{bmatrix}\otimes\begin{bmatrix}\vv z^v\\1\end{bmatrix}\otimes\begin{bmatrix}\vv z^a\\1\end{bmatrix}\in\R^{129\times33\times33},\qquad z^m_{ijk}=\tilde z^l_i\tilde z^v_j\tilde z^a_k.
+\end{equation}
+\textbf{为什么拼 1}：按索引是否取到常数维展开，$\vv z^m$ 恰好包含 $\{\vv z^l,\vv z^v,\vv z^a\}$（单模态）、$\{\vv z^l\otimes\vv z^v,\dots\}$（双模态）、$\vv z^l\otimes\vv z^v\otimes\vv z^a$（三模态）和常数 1。不拼 1 时只剩三阶项，任一模态接近 0，整个表示就塌缩 [析]。融合层无参数；第一个 FC 层 $\vv h=\sum_{ijk}\mathcal W_{:,ijk}\tilde z^l_i\tilde z^v_j\tilde z^a_k$，是\textbf{多线性}的（每个模态只出现一次幂），参数量 $140481\times128\approx1.8\times10^7$ [析]。
+
+\textbf{4 训练}：MOSI，说话人独立 5 折交叉验证；Adam 学习率“5e4”（应为 $5\times10^{-4}$，[?]）；dropout 0.15；不需要词级对齐 \src{§5.4}。
+
+\textbf{5 结果}（MOSI，Acc-2 / F1 / Acc-5 / MAE / $r$）\src{T1–2}：TFN 77.1 / 77.9 / 42.0 / 0.87 / 0.70；仅语言 74.8 / 75.6 / 38.5 / 0.99 / 0.61；仅视觉 66.8；仅声学 65.1；只保留三阶项 74.5；去掉三阶项 75.3；Human 85.7。\textbf{读法}：非文本使 Acc-2 提升 2.3 个百分点；只用三阶项比只用语言还差，增益来自各阶项共存，而非三阶交互本身 [析]。[冲] TFN$_{language}$ 的 MAE 在 T2 为 0.99，在 T3 为 0.98。
+
+\textbf{6 代码}（非官方 \code{Justin1904/TensorFusionNetworks}）[码]：用两次 \code{bmm} 实现外积，1 拼在向量头部（等价）；输出为 $\sigma(\cdot)\times6-3$（L125–126，原文未写缩放）；训练用 L1 损失，原文是 MSE；子网含 BatchNorm，原文未提。
+
+\textbf{7 瓶颈}
+\begin{itemize}
+\item \textbf{计算}：融合维度 $\prod_m(d_m+1)$，对模态数指数增长。LMF 测得 TFN 约 $12.5\times10^6$ 参数、训练 340.74 IPS，LMF 约 $1.1\times10^6$、1134.82 IPS [后] \src{LMF §5.3, T3}。TFN 原文称融合层无参数所以过拟合风险低 [原]，但下游层参数恰恰随融合维度线性增长 [析]。
+\item \textbf{表达}：(i) 均值池化使帧序列的任意置换得到同一预测，无法区分“说到某个词时皱眉”与“在别处皱眉”[析]，这正是 MFN 的出发点；(ii) 一阶多线性，模态内高阶项只能交给后续 ReLU 层 [析]。
+\item \textbf{依赖}：不需要对齐（优点）；缺失模态时，相关的双/三阶子块全部为 0，而训练中从未见过这种分布 [析]。没有找到 TFN 的缺失模态实验。
+\item \textbf{批评}：LMF 的复杂度批评 [后]；LMF 复现只有 73.9 / 0.970，但协议不同（5 折 vs 固定切分）[冲]；MMSA 中用 BERT 特征时，TFN 只比 LF-DNN 高约 0.5 个百分点 [后]。
+\item \textbf{现状}：复杂度已解决（LMF）；时间交互已解决（MFN/MulT）；在强文本特征下，外积相对晚期融合的增益不显著。
+\end{itemize}
+
+%=====================================================
+\subsection{MFN（AAAI 2018）}
+\textbf{1 动机}：跨视图交互随时间变化，TFN 只在句级融合一次 \src{引言}。
+
+\textbf{2 架构}：对齐长度 $T$（仓库数据中为 20）。三个独立 LSTM → 每步 DMAN 读取 $\vv c^{[t-1,t]}\in\R^{2d_c}$ → 门控记忆 $\vv u^t\in\R^{d_{mem}}$ → 输出 $[\vv h_l^T;\vv h_a^T;\vv h_v^T;\vv u^T]$ → MLP。
+
+\textbf{3 数学}：每个模态 $n$ 一个标准 LSTM（Eq.1–6，三者之间不共享参数、不交换信息）。
+\begin{align}
+\textbf{DMAN（Eq.7–8）：}&\ \vv c^{[t-1,t]}=[\vv c^{t-1};\vv c^{t}],\quad \vv a=\mathcal D_a(\vv c^{[t-1,t]})\ (\text{softmax}),\quad \hat{\vv c}=\vv c^{[t-1,t]}\odot\vv a,\\
+\textbf{MGM（Eq.9–11）：}&\ \hat{\vv u}^t=\mathcal D_u(\hat{\vv c}),\quad \vv\gamma_{1,2}^t=\mathcal D_{\gamma_{1,2}}(\hat{\vv c}),\quad \vv u^t=\vv\gamma_1^t\odot\vv u^{t-1}+\vv\gamma_2^t\odot\tanh(\hat{\vv u}^t).
+\end{align}
+用相邻两步是为了让注意力看到记忆的\textbf{变化}；注意力作用在\textbf{特征维}上，而不是时间上 [析]。$\vv\gamma_1$（保留）与 $\vv\gamma_2$（更新）独立预测，不要求和为 1，所以记忆既可以衰减也可以放大 [析]。$\mathcal D_*$ 的结构原文未给。
+
+\textbf{4 训练}：GloVe / Facet / COVAREP，P2FA 词级平均；原文\textbf{未报}优化器、学习率、隐藏维、种子数；约 $5\times10^5$ 参数 \src{原文}。
+
+\textbf{5 结果}（MOSI，BA / F1 / A7 / MAE / $r$）\src{T2}：MFN 77.4 / 77.3 / 34.1 / 0.965 / 0.632；仅语言 73.2；仅声学 53.1、仅视觉 55.4（两者 A7 都是 15.0、MAE 都是 1.446，疑似常数预测 [析]）；no $\Delta$（只看 $\vv c^t$）75.5 / A7 34.5；no mem（三个独立 LSTM）76.5。\textbf{读法}：非文本贡献 +4.2（GloVe 时代）；去掉 $\Delta$ 的损失（$-1.9$）大于去掉整个记忆系统（$-0.9$）；no $\Delta$ 的 A7 反而高于完整 MFN，“所有指标最优”不成立 [析]。原文没有单独去掉 DMAN 或 MGM 的消融。
+
+\textbf{6 代码}（\code{test\_mosi.py} L180–287）[码]：(i) 门控输入为 $[\hat{\vv c};\vv u^{t-1}]$（L264–266），论文写的是只用 $\hat{\vv c}$；(ii) 用 \code{LSTMCell}，候选值带 tanh，论文 Eq.4 没有；(iii) $\mathcal D$ 均为两层 MLP；(iv) \code{input\_dims=[300,5,20]}，论文写的是 74/35 [冲]；(v) MAE 与 Acc 分别用 \code{mfn\_mae.pt}、\code{mfn\_acc.pt} 两个模型，README 的 MAE 为 0.954，论文为 0.965 [冲]；(vi) F1 算在多类取整标签上。
+
+\textbf{7 瓶颈}
+\begin{itemize}
+\item \textbf{计算}：$O(T)$ 串行，无法并行；softmax 作用在 $2d_c$ 维上，模态多时注意力被稀释 [析]。
+\item \textbf{表达}：跨模态窗口只有两步，文本在 $t$、表情在 $t+3$ 时只能靠 LSTM 记忆间接传递；作者扩大窗口无显著帮助 [原]。融合读的是各 LSTM 的记忆，非文本 LSTM 学不到东西时，融合也就无物可融（MFN$_a$、MFN$_v$ 接近常数预测可作佐证）[析]。
+\item \textbf{依赖}：\textbf{必须}词级对齐；假设单一说话人 [原]。SIMS 上改用 CTC 后为 $77.86\pm0.4$，低于 LF-DNN 的 79.87 [后] \src{SIMS T2}。没有鲁棒性实验。
+\item \textbf{批评}：MulT 批评其对齐依赖 [后]；Graph-MFN 用 8 顶点、19 条边的动态融合图替换 DMAN \src{MOSEI §4}，等于承认 DMAN 不显式区分各阶交互 [析]；MMSA 中 MFN（78.87）与 TFN、LMF 几乎相同。
+\item \textbf{现状}：对齐与串行问题已由 MulT 解决；时间上局部交互的价值未被后续工作肯定。
+\end{itemize}
+
+%=====================================================
+\subsection{LMF（ACL 2018）}
+\textbf{1 动机}：TFN 的张量维度指数增长 \src{§1}。
+
+\textbf{2 架构}：子网同 TFN → $\tilde{\vv z}_m=[\vv z_m;1]$ → 每个模态 $r$ 个因子 $\vv W_m^{(i)}\in\R^{d_h\times\tilde d_m}$ → $(r,B,d_h)$ 逐模态相乘 → 对 $r$ 求和 → $(B,d_h)$。
+
+\textbf{3 数学}：TFN 的线性层可写成 $h_k=\langle\mathcal W_k,\mathcal Z\rangle$，$\mathcal Z=\bigotimes_m\tilde{\vv z}_m$。对每个 $\mathcal W_k$ 做 CP 分解，固定秩 $r$：$\mathcal W_k=\sum_{i=1}^r\bigotimes_m\vv w_{m,k}^{(i)}$ \src{Eq.3–4}。利用恒等式 $\langle\bigotimes_m\vv a_m,\bigotimes_m\vv x_m\rangle=\sum_{j_1..j_M}\prod_m a_{m,j_m}x_{m,j_m}=\prod_m\langle\vv a_m,\vv x_m\rangle$，得
+\begin{equation}
+h_k=\sum_{i=1}^r\prod_{m}\langle\vv w_{m,k}^{(i)},\tilde{\vv z}_m\rangle\quad\Longrightarrow\quad \vv h=\sum_{i=1}^{r}\Lambda_{m}\big(\vv W_m^{(i)}\tilde{\vv z}_m\big)+\vv b.
+\end{equation}
+推导中\textbf{从未构造} $\mathcal Z$：每个模态只做 $r$ 次 $\tilde d_m\to d_h$ 的线性映射，然后逐元素相乘。由于 $\tilde{\vv z}_m$ 含常数 1，展开后仍保留各阶交互，只是系数被约束为秩 $r$ 的结构。[?] 抓取到的原文 Eq.6–7 写作“先对 $i$ 求和、再相乘”，二者一般不等价；上式由 Eq.3–4 推出，与代码一致。
+\textbf{复杂度}：TFN 为 $d_h\prod_m\tilde d_m$，LMF 为 $r\,d_h\sum_m\tilde d_m$。在 TFN 的配置下（$r=4$）是 $1.8\times10^7$ 对 $1.0\times10^5$ [析]。
+
+\textbf{4 训练}：MOSI 切分 1,284/229/686；搜索 $r\in\{1,4,8,16\}$，音频/视频隐藏维 $\{4,8,16\}$；因子单独设学习率；L1 损失；patience 20 \src{\code{train\_mosi.py} L50–61, L104–107}。
+
+\textbf{5 结果}（MOSI，MAE / Corr / Acc-2 / F1 / Acc-7）\src{T2}：LMF 0.912 / 0.668 / 76.4 / 75.7 / 32.8；MFN 0.965 / 0.632 / 77.4 / 77.3 / 34.1。LMF 只在 MAE 和 Corr 上最好，作者如实报告 [原]。秩升高时训练不稳定，低秩已够用 [原] \src{§5.4}。\textbf{没有}模态消融。
+
+\textbf{6 代码}（\code{model.py}）[码]：(i) 秩维用可学习权重加权求和 \code{fusion\_weights}（L165–166，注释为“more flexibility”），论文是直接求和；$\lambda_i$ 可被吸收进因子，因此不增加表达力 [析]。(ii) 因子输出维 = \code{output\_dim} = 1，没有后续 MLP（L122–125），所以 MOSI 上的预测就是 $\hat y=\sum_i\lambda_i\prod_m(\vv w_m^{(i)\top}\tilde{\vv z}_m)+b$。(iii) 输入为已池化的句级向量（L138）。(iv) 文档字符串称输出在 $[-3,3]$ 内，代码中没有截断。
+
+\textbf{7 瓶颈}
+\begin{itemize}
+\item \textbf{计算}：对模态数线性，已解决 [后] \src{T3}；代价转移到秩 $r$ 上。
+\item \textbf{表达}：只能表示 CP 秩 $\le r$ 的张量，远小于 TFN 的函数族；$d_h=1$ 时等价于低秩多项式回归，难以表示需要高秩条件结构的交互（如讽刺）[析]。秩不稳定可能源于 CP 分解固有的尺度不确定性与退化解 [析]，原文未分析原因。没有时间维交互。
+\item \textbf{依赖}：乘积结构下，任一模态的线性形式接近 0 就会关掉整个秩一分量，噪声会被乘法放大 [析]。没有找到缺失模态实验。
+\item \textbf{批评}：SIMS 上 $79.34\pm0.4$，低于 TFN，Acc-5 标准差 $\pm4.6$ [后] \src{SIMS T2}；MMSA SIMSv2 上 74.18，13 个模型中倒数第二 [后]。
+\item \textbf{现状}：复杂度已解决；秩上限与不稳定没人专门处理，后续路线绕开了张量融合。
+\end{itemize}

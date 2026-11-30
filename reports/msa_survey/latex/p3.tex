@@ -1,0 +1,39 @@
+\section{领域瓶颈（2023–2026）}
+\textbf{结论}：近年文献没有改变 2020 年 MISA 消融揭示的格局；真正的新变化是统一评测（LNLN、MissMAC-Bench）与信息论诊断（PID）把这些问题量化了。
+
+\textbf{近期文献（10 篇，均读原文）}：Hazarika（NAACL 2022，作为窗口前的起点）· ALMT（EMNLP 2023）· PID（NeurIPS 2023）· MultiViz（ICLR 2023 [?]）· LNLN（NeurIPS 2024）· SuCI（AAAI 2025）· AffectGPT（ICML 2025）· MMLA（arXiv 2025，会议 [?]）· MissMAC-Bench（EMNLP 2026 Findings）· Kaffeza 等“Illusion”（arXiv 2026，\textbf{不在所列会议}，因是唯一一项统一对比而保留，证据降级处理）。
+
+\subsection{文本主导}
+\textbf{证据}：MissMAC-Bench 中 ALMT（MOSI，BERT）仅语言 F1 85.2、Corr 0.807；三模态 84.8 / 0.806；仅 A+V 42.3 / 0.054 \src{T1, T4}。ALMT 去掉 A+V 后，Acc-7 从 49.42 降到 46.79 \src{ALMT T3}。PID 估计 MOSEI 的信息构成：语言独有 0.49、冗余 0.26、另一模态独有 0.03、协同 0.04 bit；人类评分更均衡（0.20 / 0.32 / 0.15 / 0.15）\src{PID T3}。AffectGPT 的单模态结果中文本最高（67.44，对比声学 60.08）\src{T6}。
+\textbf{尝试}：(1) \textbf{ALMT}：多尺度语言作 query 关注 A/V，逐层累积超模态 $\vv H^j_{hyper}=\vv H^{j-1}_{hyper}+\alpha\vv V_a+\beta\vv V_v$ \src{Eq.3–5}；去掉 AHL 后降到 34.40 \src{T4}，比去掉 A+V（46.79）降得还多，说明 AHL 的作用主要是“不让拼接干扰文本”，而不是“提取了更多非文本信息” [析]。(2) \textbf{SIMS 单模态标签}：多任务的 MTFN（81.09）优于 TFN（78.38）\src{MMSA}，代价是标注量变成 4 倍。
+\textbf{未解决}：“信息少”与“特征差”无法区分。改用 ImageBind 特征后，MOSEI 仅 A+V 的 F1 达 73.2（完整为 85.5），远好于 MOSI \src{MissMAC §5.4}，说明数据集间差异很大 [析]。
+
+\subsection{模态不平衡}
+\textbf{证据}：见 §1.7。同骨架、5 个种子下，梯度/损失调制方法无稳定增益（如 A-V MOSI：基线 54.93，OGM-GE 52.48，ReconBoost 47.29）\src{Illusion T1}；合成的“快模态有用”任务中，OGM-GE 照样压制它，准确率从 99.2 降到 97.4 \src{T5}。
+\textbf{尝试}：验证集选全局融合权重，离 oracle 只差 0.3–0.4 个百分点；逐样本 oracle 比全局 oracle 高 8.70（MOSI）\src{T6–7}，但它用了测试标签，只是上界。
+\textbf{未解决}：所列会议中没有在 MSA 上统一对比不平衡方法的工作，新方法都只和自家基线比 [析]；逐样本模态估值目前只有上界。
+
+\subsection{缺失与噪声模态}
+\textbf{证据}：五个模型都对语言扰动高度敏感，去掉 A/V 不显著 \src{Hazarika §3}。LNLN（缺失率 0–0.9，3 个种子）：高缺失率下所有方法失效，模型靠“偷懒”保准确率，Self-MM 在 $r$=0.9 时全部预测为弱负 \src{LNLN §4.8, App.A.6}。MissMAC-Bench 的 27 个方法中，MOSI 缺失率 0.7 时最好的 Acc-7 只有 30.0（完整时 49.0）；MissModal 仅 A+V 时 F1 为 25.1 \src{T1–2}。
+\textbf{尝试}：(1) \textbf{模态扰动训练}：15\% 置零 + 15\% 加噪；BBFN 的噪声下降减少 98\%，干净数据性能基本不变 \src{Hazarika T1}。(2) \textbf{LNLN}：预测语言完整度 $w$，由 A/V 生成代理特征，做校正 $\vv H_d=(1-w)\vv H_p+w\vv H_l$，加对抗判别器与重建器 \src{Eq.5–14}；MOSI 平均 Acc-7 为 34.26，最好基线为 31.30 \src{T2}；但 SIMS 上缺失率为 0 时（75.93）低于 TETFN（80.23），作者承认并非总是最好 [原]。
+\textbf{未解决}：若 A+V 本身信息少，生成器也造不出信息 [析]；协议不统一（CPM-Net 等使用缺失先验；MissMAC 的缺失率上界 0.67 与实际评测的 0.7 矛盾）；所有基准都只做模拟擦除，没有真实 ASR 错误或遮挡。
+
+\subsection{基准饱和与评测可信度}
+\textbf{证据}：SuCI 的增益为 0.3–1.7，不报方差；文中“总增益 4.8\%”是五个模型增益之和 \src{SuCI T1–2}。95\% 置信区间半宽约 2.7 个百分点 [析]；SIMS 的种子标准差可达 $\pm6.0$。MMSA 中 TFN→CENET 跨 6 年提升 6.1 个百分点，而仅文本的 BERT 就有 85.2。[冲] MOSI 切分：SuCI 写 1,284/284/686，LMF 写 1,284/229/686（后者之和为 2,199，前者应为笔误）。
+\textbf{尝试}：MMSA 统一特征与流程，同时报 Has0/Non0（但用默认超参、不报方差）；MissMAC-Bench 同时报能力（均值）与韧性（标准差）。
+\textbf{未解决}：没有显著性检验规范；Acc-2 口径未统一；MLLM 工作改用 WAF/准确率，不再报 MAE/Corr，与旧数字完全断代 [析]。
+
+\subsection{偏差与泛化}
+\textbf{证据}：SuCI 跨库实验中，MulT 在 MOSI→MOSEI 为 77.6（库内 82.1），MOSEI→MOSI 为 80.2（库内 82.6）\src{SuCI T1–5}。MMSA 中 CENET 在 MOSI 上排名靠前（85.21），在 SIMS 上（77.90）却低于 TFN（78.38），排名不能跨语言迁移 [析]。
+\textbf{尝试}：\textbf{SuCI}：后门调整 $P(Y|do(X))=\sum_zP(Y|X,F_m(X,z))P(z)$，用 NWGM 近似为 $\vv W_m\vv m+\vv W_h\sum_i\psi_i\vv z_ip(z_i)$，其中 $\vv z_i$ 是说话人原型 \src{Eq.2, 7–10}；跨库增益 0.5–2.9。
+\textbf{未解决}：需要说话人标签（MOSEI 只能用频道近似）；伪相关的证据只有定性样例；没有系统性的跨语言、跨领域评测。
+
+\subsection{预提取特征与 MLLM}
+\textbf{证据}：MMSA 版 MOSI 声学 5 维、视觉 20 维。MMLA（MOSI 二分类）：纯文本 Llama-3.1-8B 零样本 84.26；Qwen2-VL-7B 86.59；GPT-4o 87.32；微调后最好的 MLLM 88.92，最好的 LLM 87.61 \src{MMLA T2–3}。Qwen2-VL 从 7B 到 72B，微调结果反而从 88.34 降到 87.03。AffectGPT（MOSI WAF）：A+T 83.46，V+T 82.39，A+V+T 81.30 \src{T2}（不同输入组合，非受控消融）。
+\textbf{改变了什么}：不再依赖手工特征；任务变成生成式分类；零样本已接近 MAG-BERT。\textbf{没变的}：文本主导（MLLM 只比 LLM 高约 1 个百分点）；测试集还是那 686 条；训练–测试污染无法排除（AffectGPT 未说明与测试集是否重叠，MLLM 预训练数据 [?]）。
+\textbf{尝试}：AffectGPT 在 LLM 之前加预融合分支；MMLA 系统比较零样本、SFT、指令微调。\textbf{未解决}：没有同骨架实验回答“MLLM 的非文本编码器是否优于手工特征”。
+
+\subsection{可解释性：是否真的学到跨模态交互}
+\textbf{证据}：MOSEI 协同 0.04 bit，讽刺数据集 MUStARD 为 0.30 \src{PID T3}；数据不需要协同，模型即使能学也显示不出来 [析]。合成数据上，张量融合和 MulT 能学到协同（约 0.30）；数据与模型 PID 的一致度和准确率相关，$\rho$=0.81 \src{PID T4}。MultiViz 用二阶梯度检测交互，作者承认其忠实性未经验证 [原]，在 MOSEI 上也没有报告交互的样本比例。
+\textbf{尝试}：用 PID 选模型；Hazarika 式的移除/加噪诊断。
+\textbf{未解决}：没有人在 MOSI/MOSEI 上直接测量 TFN、MulT、MISA 学到的协同量；BATCH 估计器可能低估协同 [原]。这个问题与 §3.1 是同一枚硬币的两面。

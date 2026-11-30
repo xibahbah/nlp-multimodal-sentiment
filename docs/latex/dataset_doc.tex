@@ -1,0 +1,173 @@
+\documentclass[10pt,a4paper]{extarticle}
+\usepackage[margin=1.8cm,top=1.9cm,bottom=1.9cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Noto Serif CJK SC}[BoldFont={Noto Sans CJK SC Bold}]
+\setsansfont{Noto Sans CJK SC}
+\setmonofont{DejaVu Sans Mono}[Scale=0.84]
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip = 0pt plus 1pt
+\linespread{1.12}
+\usepackage{float,graphicx}\usepackage{amsmath,booktabs,tabularx,array,enumitem,xcolor,titlesec,fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\setlist{nosep,leftmargin=1.5em}
+\titleformat{\section}{\large\sffamily\bfseries\color{black}}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.2ex}{0.6ex}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\sffamily CH-SIMS 数据集说明}\fancyhead[R]{\small\sffamily\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.4ex}\setlength{\emergencystretch}{3em}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\src}[1]{{\color{gray}\footnotesize［#1］}}
+\newcommand{\WH}{{\sffamily\footnotesize\color{gray}【待下载后核实】}}
+\begin{document}
+\begin{center}{\Large\sffamily\bfseries CH-SIMS 数据集说明文档}\\[0.4ex]
+{\small Keith Gong\quad 2026-11-22\quad 依据：原论文（Yu et al., ACL 2020）、官方下载页、MMSA 代码，以及对下载文件的实测（标“实测”）}\end{center}
+
+\section*{概要}
+CH-SIMS 是清华 thuiar 组发布的中文多模态情感分析数据集，包含 60 个影视视频中的 2,281 个片段 \src{论文 Table 1}。它和 MOSI、MOSEI 最大的区别是：除多模态标签外，每个片段还有\textbf{文本、声音、画面三个独立的单模态标签} \src{论文 §3.2}。官方提供三样东西：标签文件 \code{label.csv}、预提取特征 \code{unaligned\_39.pkl}、原始视频 \code{Raw.zip}。
+
+\textbf{状态}：\code{label.csv} 与 \code{Processed/unaligned\_39.pkl} 已下载，pkl 的 SHA-256 与官方一致。文中标“实测”的数字均由随附脚本 \code{explore\_chsims.py} 在这两个文件上跑出。\textbf{实测发现四处值得注意的问题}，见第 10 节。
+
+\section{文件清单与下载}
+\begin{table}[H]\centering\small
+\caption{Google Drive 文件夹“CH-SIMS”的内容（2026-11-22 查看）}
+\begin{tabularx}{\textwidth}{>{\ttfamily}p{4.4cm}rp{2.0cm}X}
+\toprule
+\normalfont 文件 & 大小 & 更新日期 & 内容 \\ \midrule
+label.csv & 216 KB & 2022-05-09 & 全部 2,281 个片段的文本、标签、切分 \\
+Processed/unaligned\_39.pkl & 1.1 GB & 2021-05-26 & 三模态预提取特征 + 标签，按 train/valid/test 分好 \\
+Raw.zip & 8.21 GB & 2022-09-06 & 原始视频片段（mp4）\\
+Raw/ & -- & 2022-09-05 & 与 Raw.zip 内容对应的文件夹 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{itemize}
+\item Google Drive（原版 CH-SIMS）：\\ {\small\url{https://drive.google.com/drive/folders/1oplJ15kdS_OK0wHXycI8p77jnmwAHhbG}}
+\item 百度网盘：\url{https://pan.baidu.com/s/1wzz1TEFMGizWdPRBMh4Dbg?pwd=icmi}（提取码 \code{icmi}）\src{官方页}
+\item \code{unaligned\_39.pkl} 的官方 SHA-256：\code{c9e20c13ec0454d98bb9c1e520e490c7} \code{5146bfa2dfeeea78d84de047dbdd442f} \src{MMSA README}
+\end{itemize}
+\textbf{只做数据熟悉、不跑端到端模型时，下载 \code{label.csv} 和 \code{unaligned\_39.pkl} 就够了}，不需要 8 GB 的原始视频 \src{MMSA README}。
+
+\section{来源与规模}
+\begin{itemize}
+\item 来源：60 部中文电影、电视剧、综艺的剪辑片段，普通话 \src{论文 §3.1}。
+\item 规模：2,281 个片段，474 名说话人；男性片段 1,500 个，女性片段 781 个；平均时长 3.67 秒，平均每个片段约 15 个词 \src{论文 Table 1}。
+\item 切分：train / valid / test 为 1,368 / 456 / 457，约 6:2:2，各切分的类别比例几乎相同 \src{论文 Table 3；实测完全一致}。\textbf{切分不是按视频划分的}：测试集涉及的 59 个视频全部也出现在训练集中（实测），同一角色、同一部剧会同时出现在训练和测试里。v2.0 才改为测试集说话人不出现在训练集中 \src{官方页}。
+\end{itemize}
+
+\section{标注方案}
+\begin{itemize}
+\item \textbf{标注者}：5 名本领域学生，独立标注 \src{论文 §3.2}。
+\item \textbf{顺序}：先只看文本，再只听音频，再看无声视频，最后看完整视频。每一轮只接触当前模态，因此 T/A/V 标签反映的是“只凭这一路信号能读出的情感” \src{论文 §3.2}。
+\item \textbf{取值}：每人给 $-1$（负）、$0$（中性）、$+1$（正），5 人取平均，所以标签只可能是 $\{-1.0,-0.8,\dots,0.8,1.0\}$ 共 11 个值。
+\item \textbf{五分类映射} \src{论文 §3.2}：负 $\{-1.0,-0.8\}$；弱负 $\{-0.6,-0.4,-0.2\}$；中性 $\{0\}$；弱正 $\{0.2,0.4,0.6\}$；正 $\{0.8,1.0\}$。二分类、三分类的映射论文没有写；实测 \code{annotation} 列和 pkl 中的 \code{classification\_labels} 都按正负号分三类：$<0$ 为 Negative（0），$=0$ 为 Neutral（1），$>0$ 为 Positive（2）。全库计数 1,238 / 345 / 698（实测）。
+\end{itemize}
+
+\section{\texttt{label.csv} 字段}
+\textbf{实测：文件没有表头行}，第一行就是数据。列名按 MMSA-FET 读取该文件时的顺序补上 \src{MMSA-FET \code{dataset.py} L78–81}；直接 \code{pd.read\_csv} 会把第一条数据当成表头，需要加 \code{header=None}。clip\_id 是补零的 4 位字符串（如 \code{0001}），读入时要指定 \code{dtype=str}，否则会变成整数 1。
+\begin{table}[H]\centering\small
+\caption{\code{label.csv} 的 9 列}
+\begin{tabularx}{\textwidth}{>{\ttfamily}p{2.2cm}p{2.6cm}X}
+\toprule
+\normalfont 列 & 类型 / 取值 & 含义 \\ \midrule
+video\_id & 字符串，如 video\_0001 & 来源视频编号（共 60 个）\\
+clip\_id & 字符串，如 0001 & 片段在该视频内的编号；\code{video\_id\$\_\$clip\_id} 是全局唯一 id \\
+text & 中文字符串 & 人工转录的台词 \\
+label & $[-1,1]$，步长 0.2 & \textbf{多模态标签}（主任务）\\
+label\_T / label\_A / label\_V & 同上 & 只看文本 / 只听声音 / 只看画面时的标签 \\
+annotation & Negative / Neutral / Positive & 由 label 正负号得到的三分类 \\
+mode & train / valid / test & 切分 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{真实样例行（video\_0001 中的 6 个片段）}
+\begin{tabular}{llp{5.8cm}rrrrll}
+\toprule
+video & clip & text & label & T & A & V & annotation & mode \\ \midrule
+0001 & 1 & 我不想嫁给李茶 & $-1$ & $-1$ & $-1$ & $-1$ & Negative & train \\
+0001 & 2 & 你这是嫁入豪门啊！ & 1 & 1 & 0.8 & 1 & Positive & train \\
+0001 & 3 & 我不想嫁入什么豪门，我们不就是豪门吗？ & $-1$ & $-0.8$ & $-1$ & $-1$ & Negative & test \\
+0001 & 9 & 说到演讲啊，我不禁想…… & 0.4 & 0.4 & 0 & 0.4 & Positive & test \\
+0001 & 12 & 这个神经病 & $-1$ & $-1$ & $-0.6$ & $-1$ & Negative & valid \\
+0001 & 13 & 有人假扮我，我要把事…… & 0 & $-0.8$ & $-0.2$ & 0.6 & Neutral & train \\
+\bottomrule
+\end{tabular}
+\end{table}
+最后一行就是单模态标签有价值的例子：文本判为负（$-0.8$），画面判为正（$0.6$），合起来是中性（$0$）。
+
+\textbf{单模态与多模态标签的关系（实测，全库 2,281 条）}：
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrr}
+\toprule
+ & 与多模态标签的均方差 & 极性一致率 & Pearson $r$ \\ \midrule
+文本 T & 0.249 & 69.1\% & 0.717 \\
+声音 A & 0.139 & 77.9\% & 0.845 \\
+画面 V & 0.174 & 78.1\% & 0.830 \\
+\bottomrule
+\end{tabular}
+\end{table}
+声音标签离多模态标签最近，文本最远；单模态两两之间，T–V 差异最大（0.464），A–V 最小（0.215）。这与论文 Fig.2 的结论一致（论文认为声音里含有语音内容）。另有 15.4\% 的片段文本与画面极性相反。注意：这与英文数据集“文本主导”的印象相反，在 CH-SIMS 上，人只看文本时最常给出中性（见图 1）。
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{label_hist.png}
+\caption{四种标签的分布（实测）。多模态标签在 $-1$ 处堆积，文本标签在 $0$ 处堆积}\end{figure}
+
+\section{切分与类别分布}
+\begin{table}[H]\centering\small
+\caption{各切分的五分类计数 \src{论文 Table 3}}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & 负 & 弱负 & 中性 & 弱正 & 正 & 合计 \\ \midrule
+train & 452 & 290 & 207 & 208 & 211 & 1,368 \\
+valid & 151 & 97 & 69 & 69 & 70 & 456 \\
+test & 151 & 97 & 69 & 69 & 71 & 457 \\ \midrule
+合计 & 754 & 484 & 345 & 346 & 352 & 2,281 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\textbf{偏负}：负与弱负合计 1,238 个，占 54.3\%；正与弱正合计 698 个，占 30.6\%；中性占 15.1\%（本文计算）。所以只看准确率会被多数类抬高：原论文中 EF-LSTM 的 Acc-2 只有 69.37，F1 却有 81.91 \src{论文 Table 2}。建议同时看 MAE、Corr 和 F1。
+
+\section{预提取特征 \texttt{unaligned\_39.pkl}}
+文件是一个 Python 字典：顶层是 \code{train} / \code{valid} / \code{test}，每个下面是同样的一组键。下表为实测结果（以 train 为例，valid/test 只是样本数不同）。pkl 中的 id、标签和切分与 \code{label.csv} 逐条核对，全部一致（实测）。
+\begin{table}[H]\centering\small
+\caption{pkl 内各键（实测）}
+\begin{tabularx}{\textwidth}{>{\ttfamily}p{3.6cm}p{3.4cm}X}
+\toprule
+\normalfont 键 & 形状（train） & 含义 \\ \midrule
+text & (1368, 39, 768) f32 & BERT-base-chinese 逐 token 特征，截断/补齐到 39 \\
+text\_bert & (1368, 3, 39) int & BERT 输入：token id、attention mask、segment id，供需要微调 BERT 的模型使用 \\
+audio & (1368, 400, 33) f64 & LibROSA 帧级特征：1 维 log F0 + 20 维 MFCC + 12 维 CQT，22,050 Hz \src{论文 §3.3} \\
+vision & (1368, 55, 709) f64 & OpenFace 2.0 帧级特征：68 个关键点、17 个 AU、头部姿态与朝向、视线；MTCNN 对齐人脸，30 Hz 抽帧 \src{论文 §3.3} \\
+audio\_lengths / vision\_lengths & (1368,) & 有效帧数。声音均值 159、范围 34–400；画面均值 22、范围 1–55；约 1.3\% 的样本被截断；补齐部分为 0 \\
+raw\_text / id & (1368,) & 原文、\code{video\_id\$\_\$clip\_id}。\textbf{没有} MMSA README 中列出的 \code{annotations} 键 \\
+regression\_labels & (1368,) & 多模态标签 \\
+regression\_labels\_T/A/V & (1368,) & 单模态标签 \\
+classification\_labels\_T/A/V & (1368,) & 单模态三分类 0/1/2 \\
+classification\_labels & (1368,) & 三分类 0/1/2（负/中/正）；MMSA v2.0 起不再使用，但文件中仍有 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\textbf{“unaligned”与“39”}：三条序列不做词级对齐，各自保持原长（文本 39、声音 400、画面 55），原因是没有可靠的中文强制对齐工具 \src{论文 §3.3}。39 是文本的 token 上限：中文 BERT 基本按字切分，扣掉 [CLS]、[SEP] 后，超过约 37 个字的句子会被截断。
+
+\section{原始视频 \texttt{Raw.zip}}
+解压后的目录结构为 \code{Raw/<video\_id>/<clip\_id>.mp4} \src{MMSA-FET \code{dataset.py} L94}；clip\_id 在 label.csv 中是补零的，所以文件名应为 \code{0001.mp4} 这种形式（原始视频未下载，未核实）。只有在用 MMSA-FET 重新提取特征，或做端到端模型、MLLM 实验时才需要原始视频。
+
+\section{CH-SIMS v2.0（同一页面上的扩展版）}
+v2.0 共 14,563 个样本：有标注部分 v2.0(s) 4,402 个，无标注部分 v2.0(u) 10,161 个 \src{官方页}。切分约 9:2:3，测试集说话人不出现在训练集、验证集中；所有样本按更细的粒度重新标注，视频与特征也重新制作；无标注部分的文本来自未经人工校对的 ASR，含噪声 \src{官方页}。v2.0 的特征文件与原版不同，两者的结果不能混在一起比较。
+
+\section{使用注意事项}
+\begin{enumerate}
+\item \textbf{安全}：\code{pickle.load} 会执行文件中的代码。只加载从官方链接下载、并通过上面 SHA-256 校验的文件（脚本会自动校验，不一致时拒绝加载）。
+\item \textbf{特征没有归一化，画面有极端值}：声音的取值范围是 $[-828, 277]$，各维尺度差别很大。画面第 288–290 维（从 0 计）在 216 个样本中出现绝对值超过 $10^3$、最大约 $2.8\times10^7$ 的值，而全部非零值的 99.9 分位数只有 233（实测）。使用前务必标准化或截断，否则这几维会主导训练。MMSA 加载时把声音中的 $-\infty$ 置零 \src{MMSA \code{data\_loader.py}}，但本文件实测没有非有限值。
+\item \textbf{截断}：声音上限 400 帧、画面上限 55 帧，各约 1.3\% 的样本被截断；文本超过 37 个字的只有 1.1\%（实测，平均 15.8 字）。有 7 个样本的画面不足 5 帧（实测）。
+\item \textbf{标签粒度}：标签只有 11 个离散值，回归误差与分类准确率都受此影响。
+\item \textbf{评测口径}：MMSA 在 SIMS 上报告 Acc-2/3/5、F1、MAE、Corr；与论文比较时，要确认 Acc-2 是否剔除了中性样本。
+\end{enumerate}
+
+\section{实测发现汇总}
+\begin{enumerate}
+\item \textbf{测试集不是“没见过的视频”}：59 个测试视频全部出现在训练集中。模型可能记住角色和剧集特征，在 CH-SIMS 上的分数会偏乐观；做泛化结论时要注意，或者改用 v2.0。
+\item \textbf{特征需要预处理}：画面第 288–290 维存在高达 $10^7$ 量级的异常值；声音各维尺度不一。
+\item \textbf{文件格式与文档不符}：\code{label.csv} 没有表头，clip\_id 需要按字符串读入；pkl 中没有 README 写的 \code{annotations} 键，却多了单模态的 \code{classification\_labels\_T/A/V}。
+\item \textbf{CH-SIMS 上文本并不主导人工判断}：只看文本时标注者最常给中性，单模态标签中文本与多模态标签差得最远。这与 MOSI/MOSEI 的情况不同，值得在后续实验里专门验证。
+\end{enumerate}
+复现方法：在数据目录下运行 \code{python explore\_chsims.py --root .}，结果写入 \code{chsims\_report/summary.md}。
+\end{document}

@@ -1,0 +1,93 @@
+\section{任务流程}
+数据小（MOSI 2,199 条）和非文本特征弱（MMSA 版 MOSI 声学 5 维、视觉 20 维）在训练端造成模态不平衡，在评测端造成方差大于增益。各环节按 (a) 工作方式、(b) 瓶颈、(c) 证据、(d) 现状 展开。
+
+\subsection{任务定义}
+(a) 输入为一个意见片段的三模态序列，输出为情感强度。MOSI/MOSEI 的标签是 5/3 名众包标注者在 $[-3,3]$ 上打分取平均 \src{MOSI §3.3; MOSEI §3.2}；CH-SIMS 是 5 人各给 $\{-1,0,1\}$ 取平均，共 11 个取值 \src{SIMS §3.2}。主流做回归（L1/MSE），分类指标事后离散化得到；分类设定直接用 CE 训练。
+(b) 同一连续标签被多种离散化复用：零标签在“负/非负”口径里算正类，在“负/正”口径里被剔除。
+(c) MISA、MAG-BERT 都并列报两个 Acc-2 \src{MISA §4.2; MAG T1}。
+(d) 未统一，惯例是“两个都报”。
+
+\subsection{数据集}
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{>{\bfseries}p{1.1cm}XXX}
+\toprule
+ & CMU-MOSI & CMU-MOSEI & CH-SIMS \\ \midrule
+来源 & YouTube vlog，93 个视频，89 名说话人 & YouTube，250 话题，3,228 个视频，1,000 名说话人，65.9 h & 60 部中文影视/综艺，474 名说话人 \\
+规模/切分 & 2,199；1,284/229/686 \src{LMF T1} & 23,453；16,326/1,871/4,659 \src{SuCI; MMSA} & 2,281；1,368/456/457 \src{SIMS T3} \\
+标注 & AMT 5 人取平均，$\alpha$=0.77 & AMT 3 人，一致性未报 & 5 人；T、A、V、M 分次标注，每次只看当前模态 \\
+标签 & $[-3,3]$ & $[-3,3]$ + 6 类情绪 & $[-1,1]$，另有 T/A/V 单模态标签 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\textbf{CH-SIMS 单模态标签}：标注时只看当前模态，A–M 差异最小，V–T 差异最大 \src{SIMS §3.2, Fig.2}。用作辅助监督后 Acc-2 从 79.87 升到 82.28，但只加音频任务反而从 80.04 降到 76.85 \src{SIMS T2, T5}。
+
+(b)(c) 瓶颈：
+\begin{itemize}
+\item \textbf{规模}：686 条、83\% 处 95\% 区间半宽 2.8 个百分点；SIMS 457 条约 3.7 [析]。
+\item \textbf{主观性}：MOSI 主客观切分 $\alpha$=0.68 \src{MOSI §3.2}；MOSEI 不报一致性。
+\item \textbf{标签分布}：MOSEI 偏正，SIMS 偏负 \src{MOSEI §3.2; SIMS T3}。SIMS 上 EF-LSTM 的 Acc-2 为 69.37，F1 却达 81.91，Corr 为 $-4.39$ \src{SIMS T2}，说明退化成常数预测时分类分数仍好看 [析]。
+\item \textbf{覆盖窄}：三者都是单人正脸片段；MulT 在 SIMS 上表现差，作者归因于跨语言建模困难 [原] \src{SIMS §5.3}。
+\item \textbf{说话人混杂}：MOSI→MOSEI 跨库后 Acc-7 平均下降 4.64\%，反向下降 2.42\% [后] \src{SuCI T4–5}；但伪相关的证据只有定性样例。
+\end{itemize}
+(d) 英文主基准仍是 2016、2018 年的数据集。
+
+\subsection{预处理：转录、对齐、切分}
+(a) MOSI：人工转录、二次复核 → P2FA 对齐 → Praat 人工修正；两名标注者按主观性切分 \src{MOSI §3.1–3.2}。MOSEI：上传者的人工转录，P2FA 对齐，插值到词 \src{MOSEI §3.1}。SIMS：手工剪辑，没有可靠的中文对齐器，MFN/MulT 改用 CTC \src{SIMS §3.3}。
+(b) 依赖人工转录；对齐误差会进入所有词级模型。
+(c) MISA 把语言主导部分归因于“干净的人工转录” [原] \src{MISA §5.2.1}。所读文献中\textbf{没有}用真实 ASR 替换人工转录的定量实验；Hazarika 2022 的置零/加噪只是模拟 \src{Hazarika T3}。对齐误差传播同样没有直接证据；MulT 非对齐比对齐低约 2 个百分点 \src{MulT T1}，只能说明对齐信息有用。
+(d) 未解决。
+
+\subsection{特征提取}
+(a) 文本：GloVe 300 维（2017–19）→ BERT 768 维（2020 起）。声学：COVAREP（MFCC、音高、声门参数，100 Hz）；SIMS 用 LibROSA 33 维。视觉：FACET/OpenFace（AU、关键点、头姿）；SIMS 用 OpenFace 2.0，709 维 \src{TFN §4.1; SIMS §3.3}。
+
+\textbf{同一数据集存在多个特征版本} [冲]：MOSI 声学，论文多写 74 维 \src{MFN; MISA}，MMSA 与 MFN 仓库自带数据为 5 维（\code{X\_train.h5} 形状 \code{(1284,20,325)}，$325=300+5+20$）。MOSI 视觉有 20 维（MMSA、MFN 数据）、35 维（MFN 论文）、47 维（MISA、MAG 代码）三个版本。
+
+(b) 手工特征丢信息；三模态表示质量不对等；预提取特征与端到端之间的取舍。
+(c) \textbf{不对等}有直接证据：仅把文本换成 BERT，TFN 从 73.9 升到 76.0；单独微调 BERT（85.2）高于所有用 BERT 特征的融合模型 \src{MAG T1}。文本编码器换成 DeBERTaV3 后，有无文本的 F1 差距从 42.9 扩大到 54.2 [后] \src{MissMAC §5.4}。\textbf{信息损失}只有间接证据：PID 估计非语言独有信息 0.03 bit，人类评分为 0.15（归一化分值，不可直接比）\src{PID T3}，而 BATCH 估计器本身可能低估 [原] \src{PID §5}。TFN 子网加深无益 [原] \src{TFN §4.1}。
+(d) 文本侧已解决；非文本侧换用 ImageBind 或 MLLM 编码器，无文本时仍然很弱（见 §3.1、§3.6）。
+
+\subsection{对齐}
+(a) 词级对齐：在每个词的时间段内平均声学/视觉帧，三条序列等长（MulT 中为 50）。非对齐：保留原始帧率，MMSA 中 $(T_l,T_a,T_v)=(50,500,375)$ \src{MMSA config}。
+\textbf{分水岭}：对齐后每个 $t$ 上三模态一一对应，可以逐步融合（MFN、MAG）；非对齐没有共同时间索引，只能用不要求等长的算子，如 $T_\alpha\times T_\beta$ 注意力 [析]。
+(b)(c) 对齐依赖语言专属工具（SIMS 没有中文对齐器 [原]），词内平均会抹掉动态 [析]。非对齐代价是 $O(T^2)$，且性能更低：MulT 在 MOSEI 上从 82.5 降到 81.6，作者归因于长序列 [原] \src{MulT T2, §5}。
+(d) 结构上已由注意力解决；效率与性能差距仍在。
+
+\subsection{融合范式}
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{>{\bfseries}p{1.7cm}p{2.2cm}X}
+\toprule
+范式 & 代表 & 固有限制 \\ \midrule
+早期融合 & EF-LSTM & 需要对齐，弱模态被淹没；SIMS 上 Corr 为 $-4.39$ \src{SIMS T2} \\
+晚期融合 & LF-DNN & 拼接后的线性层只有加性交互 $\sum_m\vv W_m\vv z_m$ [析] \\
+张量融合 & TFN, LMF & 维度 $\prod_m(d_m+1)$，对模态数指数增长；作用于句级向量，丢失时间维 [析] \\
+记忆门控 & MFN & 必须对齐；串行计算 \\
+注意力 & MulT & $O(T_\alpha T_\beta)$；需要 $M(M-1)$ 个子网 \\
+表示解耦 & MISA & 约束只作用于批统计量；损失权重需按数据集调 \\
+PLM 适配 & MAG-BERT & 以文本为中心，文本缺失即失效 [析] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+PID 的合成实验中，协同信息最难捕获（平均 $S=0.21\pm0.10$），张量融合和 MulT 约为 0.30 [后] \src{PID T4}；但 MOSEI 自身的协同只有 0.04 bit，所以这两个数据集分不出范式优劣 [析]。
+
+\subsection{训练目标}
+(a) L1/MSE/CE，加结构性正则（如 MISA 的三项损失）。
+(b) 模态不平衡：文本学得最快，压制弱模态。
+(c) 同骨架、5 个种子下，OGM-GE/AGM/PMR/ReconBoost 都不稳定优于晚期拼接；最大增益 +1.16，最大损失 $-7.64$ [后] \src{Illusion T1}。诊断：损失、梯度衡量的是拟合速度，不是测试贡献 \src{Illusion §4.1}。SIMS 上加音频辅助任务有害 [原] \src{SIMS T5}。
+(d) 未解决。该研究只用一个骨架，T1 转引自硕士论文且没有标准差，证据强度为中等。
+
+\subsection{评价指标}
+(a) $\mathrm{MAE}=\frac1N\sum|\hat y-y|$；Corr 为 Pearson 相关；Acc-7 $=\frac1N\sum\mathbb 1[\mathrm{round}(\mathrm{clip}(\hat y,\pm3))=\mathrm{round}(\mathrm{clip}(y,\pm3))]$（Acc-5 截断到 $\pm2$）；F1 为 sklearn 加权 F1。
+\begin{equation}
+\text{Has0：}\ \mathbb 1(\hat y\ge0)=\mathbb 1(y\ge0)\ \text{（全体）};\qquad
+\text{Non0：}\ \mathbb 1(\hat y>0)=\mathbb 1(y>0)\ \text{（仅 } y\neq0\text{）}.
+\end{equation}
+[码] \textbf{实现不一致}：LMF（\code{train\_mosi.py} L216–220）、MFN 用 $\ge0$，即 Has0；MulT（\code{eval\_metrics.py}）用 $>0$，主流程 \code{exclude\_zero=True}，即 Non0（若设为 False，零被算作负类，是第三种口径）；MAG-BERT 先剔除零样本再算 \textbf{MAE/Corr}（L465–471），与他人不可比；MFN 的 F1 算在 \code{np.round} 后的多类标签上。
+
+(b)(c) 瓶颈：
+\begin{enumerate}
+\item \textbf{口径差}：MOSEI 上 TFN 为 78.50（Has0）对 81.89（Non0）\src{MMSA}，差 3.4 个百分点，大于多数 SOTA 增益。
+\item \textbf{协议差}：TFN 原文 77.1 / MAE 0.87（5 折交叉验证）；LMF 复现 73.9 / 0.970（固定切分）；MMSA（BERT 特征）为 79.08 / 0.947 [冲]。
+\item \textbf{选择口径}：LNLN 明写“每个指标独立选 checkpoint” \src{LNLN §4.2}；MFN 为 MAE 和 Acc 分别发布了两个模型；MAG-BERT 记录 \code{max(test\_accuracies)}（L520）。论文数字是否这样选出，[?]。
+\item \textbf{方差}：SIMS 上 5 个种子的 Acc-5 标准差可达 $\pm6.0$ \src{SIMS T2}；SuCI 的增益为 0.3–2.1 且不报方差 \src{SuCI T1–2}。
+\end{enumerate}
+(d) 未解决。MMSA、LNLN 做了统一复现，但仍报单一数值。

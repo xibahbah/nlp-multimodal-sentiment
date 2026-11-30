@@ -1,0 +1,128 @@
+\documentclass[10pt,a4paper]{extarticle}
+\usepackage[margin=1.7cm,top=1.8cm,bottom=1.8cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Noto Serif CJK SC}[BoldFont={Noto Sans CJK SC Bold}]
+\setsansfont{Noto Sans CJK SC}
+\setmonofont{DejaVu Sans Mono}[Scale=0.84]
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip = 0pt plus 1pt
+\linespread{1.1}
+\usepackage{float}\usepackage{amsmath,booktabs,tabularx,array,enumitem,xcolor,titlesec,fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\setlist{nosep,leftmargin=1.4em}
+\titleformat{\section}{\large\sffamily\bfseries}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.2ex}{0.5ex}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\sffamily CH-SIMS 模型复现对比：实验设计（第二版）}\fancyhead[R]{\small\sffamily\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.4ex}\setlength{\emergencystretch}{3em}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\src}[1]{{\color{gray}\footnotesize［#1］}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\begin{document}
+
+\begin{center}{\Large\sffamily\bfseries 基于 CH-SIMS 的多模态情感分析模型复现对比——实验设计}\\[0.4ex]
+{\small Keith Gong\quad 2026-11-24\quad 第二版\quad 待导师确认}\end{center}
+
+\section*{要点}
+\begin{enumerate}
+\item 在 THUIAR 官方框架 MMSA 中复现 TFN、LMF、MFN、MulT、MISA、MAG-BERT，每个模型跑 5 个种子，报告 Acc-2/3/5、F1、MAE、Corr，并与官方值对照。
+\item \textbf{设计核心}：(a) 每个模型都和与它\textbf{同一文本编码方式}的纯文本基线比，才能区分“融合带来的增益”和“BERT 微调带来的增益”；(b) 测试集只有 457 条，Acc-2 的抽样误差约 ±1.9 个点，\textbf{小于 2 个点的差距不下结论}；(c) 利用 CH-SIMS 的单模态标签，专门分析模态冲突样本。
+\item \textbf{对 MMSA 源码的审查发现四个问题，复现前必须处理}：调参模式按\textbf{测试集}选超参数；TFN、LMF、MFN 对声音、画面求平均时把补齐的 0 也算进去；MFN 实际拿不到声音、画面的时序信息；MulT 没有补齐 mask（§3）。
+\item 一个池化 + Ridge 的线性基线，按官方评价口径实测 Acc-2 为 82.93，高于官方给出的全部单任务结果（§5）。
+\end{enumerate}
+
+\section{研究问题与预期}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{l L L}
+\toprule
+ & 问题 & 预期（实验前写下，用于检验） \\ \midrule
+Q1 & 去掉文本编码的差异后，哪类融合方式更有效？ & 冻结特征组（TFN、LMF、MFN、MulT）相对纯文本基线的增益都很小（< 2 点），彼此差别在噪声内 \\
+Q2 & 复现值与官方值差多少，原因是什么？ & 默认配置下落在官方值 ±2 点内；按验证集调参后，结果低于官方调参结果（官方按测试集调参，见 §3） \\
+Q3 & 微调 BERT 的模型（MISA、MAG-BERT）是否优于冻结特征模型？优势来自哪里？ & 优势主要来自微调本身：相对微调版纯文本基线的增益同样很小 \\
+Q4 & 各模型在模态冲突样本上表现如何？ & 所有模型在“文本与多模态标签方向相反”的样本上明显变差，说明它们主要依赖文本 \\
+\bottomrule
+\end{tabularx}\end{table}
+
+\section{数据与评价}
+\textbf{数据}：官方 \code{unaligned\_39.pkl}（SHA-256 已核对）。train/valid/test 为 1,368/456/457。文本是 BERT 特征 (39, 768)，另有 token id 供微调；声音是 (400, 33)，画面是 (55, 709)；每条样本有多模态标签 M 和单模态标签 T、A、V。\textbf{已知问题}：test 中 59 个视频全部在 train 中出现过（片段级切分）。
+
+\textbf{指标}：全部使用 MMSA 的 \code{\_\_eval\_sims\_regression}。预测先截断到 $[-1,1]$；Acc-2 把 $[-1,0]$ 算作负类、$(0,1]$ 算作正类，标签为 0 的 69 个样本计为负类；Acc-3 的分界点为 $\pm0.1$；Acc-5 的分界点为 $\pm0.1, \pm0.7$；F1 为两类加权；另报 MAE、Corr。我们早先用“去掉 0 标签样本”的口径算出 Ridge 的 Acc-2 为 84.54，按官方口径为 82.93，之后统一用官方口径。
+
+\textbf{统计}：每个模型 5 个种子，报告均值 ± 标准差。此外对测试集做 1,000 次 bootstrap 重采样，给出 95\% 置信区间。两模型比较用 5 个种子的配对差值，并给出 bootstrap 区间；只有区间不跨 0 且差值 ≥ 2 点时，才写“更好”。
+
+\textbf{复现性}：固定 cuDNN 为确定性模式；同一种子先跑两次，确认结果相同后再开始收集数据。
+
+\section{MMSA 实现审查（源码 commit a94e65d，及与 CH-SIMS 同形状的模拟数据实测）}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{L L L}
+\toprule
+问题 & 证据 & 处理 \\ \midrule
+\textbf{调参按测试集选择}：调参模式每次试验返回的是测试集结果，验证集那一行被注释掉了 & \code{run.py} 第 268–270 行 & 改为返回验证集结果。官方的调参结果因此可能偏高，对照时需注明 \\
+\textbf{求平均时含补齐}：TFN、LMF、MFN 的声音、画面沿时间直接求平均，补齐的 0 也计入分母，且没有做标准化 & \code{data\_loader.py} 中的 \code{\_\_normalize} & 主实验保持原样以便对照；E3 改为只对有效帧求平均 \\
+\textbf{MFN 没有时序}：先平均成 1 帧，再由 \code{AlignSubNet} 复制成 39 帧；实测 39 步的输入完全相同 & \code{AMIO.py}、\code{AlignNets.py}，模拟数据实测 & 同上；结果中注明 MFN 的记忆网络对声音、画面不起作用 \\
+\textbf{MAG-BERT 的“对齐”}：把补齐后的整段序列等分池化成 39 段，不看有效长度，与 token 也没有时间对应 & \code{AlignNets.py} 中的 \code{\_\_avg\_pool} & E3 改为按有效长度分段（仍为近似对齐） \\
+\textbf{MulT 没有补齐 mask}：\code{attn\_mask} 是因果 mask，预测取最后一个位置，而该位置多为补齐；没有原文的 CTC 模块 & \code{MULT.py}、\code{transformer.py} & 记录在案，不修改（与原作者代码一致） \\
+\textbf{损失函数不同}：MISA 用 MSE 训练和早停，其余五个模型用 L1 & \code{trains/singleTask/*.py} & 记录在案；早停都只看主任务损失，口径一致 \\
+\textbf{环境}：没有 CUDA 就无法运行；缺 \code{einops} 依赖；MulT 与 PyTorch 2.x 不兼容（改一个参数即可）；MAG-BERT 需要 transformers 4.x & 模拟数据实测 & 固定版本，所有改动列入复现包 \\
+\bottomrule
+\end{tabularx}\end{table}
+\textbf{说明}：以上运行用的是模拟数据，MISA 和 MAG-BERT 用的是随机初始化的小 BERT。真实数据加真实 BERT 的首次运行在 M0 进行。
+
+\textbf{与原论文的差异}：TFN、LMF、MFN 原文的文本用 GloVe 词向量和 LSTM，这里改为冻结的 BERT 特征；TFN 原作者代码未公开，MMSA 是重写版；MFN 原文用词级对齐的特征，这里没有对齐（见上表）。
+
+\section{实验}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{l L r}
+\toprule
+ & 内容 & 次数 \\ \midrule
+M0 & 环境验证：TFN 单种子，结果应接近官方值；同一种子跑两次，确认结果相同；核对评价函数 & 3 \\
+B & \textbf{两个纯文本基线}：冻结 BERT 特征 + MLP；微调 bert-base-chinese。各 5 个种子 & 10 \\
+M1 & 六个模型，MMSA 默认配置，各 5 个种子 & 30 \\
+M2 & 调参（已改为按验证集选择）：每个模型 50 次随机搜索，搜索空间用 \code{config\_tune.json}，并在附录列出 & 300 \\
+M3 & 六个模型，用调参后的最优配置，各 5 个种子 & 30 \\
+A & \textbf{分析}（不需要额外训练）：用 M3 的预测，按标签区间分组计算 MAE；在模态冲突子集上计算 Acc-2（见下文） & — \\
+\bottomrule
+\end{tabularx}\end{table}
+\textbf{模态冲突子集}（label.csv 实测，test 共 457 条）：文本与多模态标签方向相反的 34 条；文本与声音或画面方向相反的 83 条。子集很小（34 条时 Acc-2 的误差约 ±8 点），因此只报告趋势和置信区间。
+
+\textbf{补充实验}（请导师选择）：E1 模态消融，把声音或画面置零；E2 多任务模型 Self-MM、MTFN，可作为较新模型的参照；E3 修正 §3 中的预处理后，重跑 TFN、LMF、MFN、MAG-BERT；E4 按视频重新切分，量化片段级切分的影响。\textbf{建议做 E2 和 E3}：E3 直接检验 §3 的发现，E2 成本低并且补上了较新的模型。
+
+\section{对照基准}
+\begin{table}[H]\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{l *{6}{C}|*{3}{C}}
+\toprule
+& \multicolumn{6}{c|}{MMSA 官方结果表（\%，MAE、Corr 已 ×100）} & \multicolumn{3}{c}{其他来源的 Acc-2} \\
+模型 & Acc-2 & Acc-3 & Acc-5 & F1 & MAE & Corr & 原论文 & M-SENA & \\ \midrule
+TFN & 78.38 & 65.12 & 39.30 & 78.62 & 43.22 & 59.10 & 80.66 & 77.07 & \\
+LMF & 77.77 & 64.68 & 40.53 & 77.88 & 44.12 & 57.59 & 79.34 & 77.42 & \\
+MFN & 77.90 & 65.73 & 39.47 & 77.88 & 43.49 & 58.24 & 77.86 & 78.55 & \\
+MulT & 78.56 & 64.77 & 37.94 & 79.66 & 45.32 & 56.41 & 77.94 & 78.56 & \\
+MISA & — & — & — & — & — & — & — & 76.54 & \\
+MAG-BERT & — & — & — & — & — & — & — & 74.44 & \\ \midrule
+Ridge (T) & 78.56 & 64.33 & 31.95 & 78.47 & 44.96 & 58.72 & \multicolumn{3}{l}{本组实测，平均池化 + Ridge} \\
+Ridge (TAV) & \textbf{82.93} & \textbf{67.61} & 36.32 & \textbf{83.15} & \textbf{39.97} & \textbf{68.15} & \multicolumn{3}{l}{本组实测，官方评价口径} \\
+\bottomrule
+\end{tabularx}\end{table}
+\src{原论文 Yu et al. 2020 Table 2；M-SENA：Mao et al. 2022 Table 4；两者均为 5 个种子的均值}
+
+\textbf{三点观察}：(1) 官方来源互相矛盾，TFN 的 Acc-2 有 80.66、78.38、77.07 三个版本，所以复现目标是“落在 ±2 点内”，不追求与某一个数字相同。(2) 只用文本的 Ridge 已与 TFN、MulT 持平。(3) 三模态 Ridge 高于全部官方单任务结果，可能原因是我们的特征只对有效帧平均并做了标准化，而 MMSA 没有（§3）。E3 用来检验这一点。
+
+\section{风险、计划与交付}
+\textbf{风险}：(1) 算力：需要 NVIDIA GPU（学校集群或实验室服务器，待确认）。M0 先测单个 epoch 的时间，再估算总 GPU 小时，暂不填数字。(2) 默认配置达不到官方值：先排查评价口径和种子，再调参；不利结果照实报告。(3) 测试集小：按 §2 的规则，不对噪声范围内的差距下结论。
+
+\textbf{计划}：第 1 周 GPU 与环境、M0、修复调参代码；第 2 周 B 与 M1；第 3 周 M2、M3 与补充实验；第 4 周分析 A 与报告。
+
+\textbf{交付}：结果总表（均值 ± 标准差、95\% 置信区间、与官方值的差）；“相对纯文本基线的增益”表；模态冲突分析；复现包（环境文件、配置、对 MMSA 的修改清单、脚本、日志）。
+
+\section*{需要导师确认}
+(1) 模型范围是否就是这六个；(2) 主实验保持 MMSA 原样、修正版作为 E3，这样安排是否可以；(3) 补充实验做哪几项（建议 E2、E3）；(4) GPU 资源。
+
+\section*{参考文献}
+{\footnotesize
+[1] Yu W. et al. CH-SIMS. ACL 2020.\quad
+[2] Mao H. et al. M-SENA. ACL 2022 Demo.\quad
+[3] THUIAR. MMSA, \url{https://github.com/thuiar/MMSA}, commit a94e65d.\quad
+[4] 六个模型原文：Zadeh 2017 (TFN)；Liu 2018 (LMF)；Zadeh 2018 (MFN)；Tsai 2019 (MulT)；Hazarika 2020 (MISA)；Rahman 2020 (MAG-BERT)。}
+\end{document}

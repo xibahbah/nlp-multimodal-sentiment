@@ -1,0 +1,89 @@
+%=====================================================
+\subsection{MulT（ACL 2019）}
+\textbf{1 动机}：前人依赖人工词级对齐，且无法建模长程跨模态依赖 \src{§1}。
+
+\textbf{2 架构}：Conv1D 投影到维度 $d$ → 正弦位置编码 → 6 个方向性的跨模态 Transformer $\mathrm{CM}_{\beta\to\alpha}$（各 $D$ 层）→ 同一目标的两路输出拼接为 $\R^{T_\alpha\times2d}$ → 自注意力 → 取最后一步 → 三路拼接为 $\R^{6d}$ → MLP。
+
+\textbf{3 数学}：
+\begin{equation}
+\vv Y_\alpha=\mathrm{softmax}\Big(\frac{(\vv X_\alpha\vv W_Q)(\vv X_\beta\vv W_K)^\top}{\sqrt{d_k}}\Big)\vv X_\beta\vv W_V\in\R^{T_\alpha\times d_v},\qquad \vv A\in\R^{T_\alpha\times T_\beta}.
+\end{equation}
+\textbf{Q 来自目标模态，K/V 来自源模态。}$\vv A$ 从不要求 $T_\alpha=T_\beta$，也不要求两条序列的第 $t$ 步对应同一时刻：对齐被学成软注意力权重，输出长度等于目标长度，因此可以做残差 [析]。每一层（预 LN）：
+\begin{equation}
+\hat{\vv Z}^{[i]}=\mathrm{CM}\big(\mathrm{LN}(\vv Z^{[i-1]}_{\beta\to\alpha}),\mathrm{LN}(\vv Z^{[0]}_\beta)\big)+\vv Z^{[i-1]}_{\beta\to\alpha},\quad \vv Z^{[i]}=f_\theta(\mathrm{LN}(\hat{\vv Z}^{[i]}))+\hat{\vv Z}^{[i]},\quad \vv Z^{[0]}_{\beta\to\alpha}=\vv Z^{[0]}_\alpha.
+\end{equation}
+\textbf{每一层的 K/V 都是源模态的底层特征} $\vv Z^{[0]}_\beta$，跨模态块中没有自注意力 \src{§3.2}。残差的写法依据代码，原文写法 [?]。组合方式：$\vv Z_l=[\vv Z_{v\to l};\vv Z_{a\to l}]$ → Transformer → 取最后一步，$a$、$v$ 同理。
+
+\textbf{4 训练}：$d$=40，$D$=4，注意力头 8/10，学习率 $10^{-3}$，MOSI 批大小 128、100 个 epoch，L1 损失 \src{App.C T5; \code{main.py} L147}；对齐与非对齐两种设定都报告。
+
+\textbf{5 结果}（Acc-7 / Acc-2 / F1 / MAE / Corr；Acc-2 为“负/正”口径）\src{T1–2, T4}：MOSI 对齐 40.0 / 83.0 / 82.8 / 0.871 / 0.698，非对齐 39.1 / 81.1；MOSEI 对齐 51.8 / 82.5，非对齐 50.7 / 81.6。消融（MOSEI 非对齐）：仅语言 46.5 / 77.4；仅声学 65.6，仅视觉 66.4（Acc-2）；EF-Transformer 78.9；仅 $[V,A\to L]$ 50.5 / 80.1；完整 50.7 / 81.6。\textbf{读法}：以语言为目标的分支达到完整模型 Acc-7 的 99.6\% [原]；跨模态结构相对 EF 的净增益为 +2.7。[冲] 完整模型的 Corr 在 T4 为 0.691，在 T2 为 0.694。
+
+\textbf{6 代码}[码]：(i) $d$ 写死为 30（\code{models.py} L15），论文是 40；(ii) Conv1d 核写死为 1（L41–43），论文是 1 或 3 / 3 / 3；(iii) \textbf{默认启用论文未提的掩码}：\code{--attn\_mask} 为 \code{store\_false}（\code{main.py} L50），\code{triu(-inf, 1+abs(dim2-dim1))}（\code{transformer.py} L146, L183）。对齐设定下，跨模态注意力因此是\textbf{严格因果}的；非对齐时按下标而非真实时间屏蔽 [析]。(iv) 自注意力层数为 \code{max(layers,3)}，默认 5 层 5 头；(v) Q 与 K/V 共用同一个 LN。
+
+\textbf{7 瓶颈}
+\begin{itemize}
+\item \textbf{计算}：每层 $O(T_\alpha T_\beta d)$；在 $(50,500,375)$ 下，6 个方向的注意力矩阵共 462,500 个元素，其中 A–V 方向占 81\%；子网数为 $M(M-1)+M$，对模态数二次增长 [析]。
+\item \textbf{表达}：只有成对交互，三阶交互只能在拼接后间接出现；但 PID 实验中 MulT 的协同 $S\approx0.29$，接近张量融合的 0.33 [后] \src{PID T4}，实际损失不大。源模态始终用底层特征，自身的时序上下文没有被建模 [析]。
+\item \textbf{依赖}：不需要对齐；缺少一个模态时，涉及它的 4 个方向全部失效 [析]。
+\item \textbf{鲁棒性}：对语言置零或加噪高度敏感；模态扰动训练后，干净数据上 0.747 / 82.25 → 0.744 / 82.21，基本不变 [后] \src{Hazarika T1}。
+\item \textbf{批评}：SIMS 上 $77.94\pm0.9$，9 个模型中倒数第二 [后]；换成 BERT 特征后为 81.5 / 84.1，\textbf{低于单独微调 BERT 的 83.5 / 85.2} [后] \src{MAG T1}，即跨模态结构反而拖累了强文本表示 [析]。
+\item \textbf{现状}：对齐已解决，成为标准做法；二次复杂度靠截断序列处理；“跨模态结构在强文本下是否还有正增益”未解决。
+\end{itemize}
+
+%=====================================================
+\subsection{MISA（ACM MM 2020）}
+\textbf{1 动机}：融合前各模态的分布差异（modality gap）没有被处理 \src{§1}。
+
+\textbf{2 架构}：对齐序列 → BERT 取 token 平均（文本）/ 双层 BiLSTM（声学、视觉）→ $\vv u_m\in\R^{128}$ → 共享编码器 $E_c$、私有编码器 $E_p^m$ → 6 个向量组成 $\vv M\in\R^{6\times128}$ → 多头自注意力 → 拼接为 $\R^{768}$ → 预测；另有解码器重建 $\vv u_m$。
+
+\textbf{3 数学}：$\vv h_m^c=E_c(\vv u_m)$（三模态共享参数），$\vv h_m^p=E_p(\vv u_m;\theta_m^p)$。自注意力作用在 6 个子空间 token 之间，不是时间上 [析]。
+\begin{align}
+\mathcal L&=\mathcal L_{task}+\alpha\mathcal L_{sim}+\beta\mathcal L_{diff}+\gamma\mathcal L_{recon},\\
+\mathcal L_{sim}&=\tfrac13\textstyle\sum_{(m_1,m_2)}\mathrm{CMD}_K(\vv h^c_{m_1},\vv h^c_{m_2}),\quad \mathrm{CMD}_K=\frac{\lVert\mathbb E X-\mathbb E Y\rVert}{|b-a|}+\sum_{k=2}^K\frac{\lVert C_k(X)-C_k(Y)\rVert}{|b-a|^k},\\
+\mathcal L_{diff}&=\textstyle\sum_m\lVert\vv H_m^{c\top}\vv H_m^p\rVert_F^2+\sum_{(m_1,m_2)}\lVert\vv H_{m_1}^{p\top}\vv H_{m_2}^p\rVert_F^2,\qquad
+\mathcal L_{recon}=\tfrac13\textstyle\sum_m\lVert\vv u_m-D(\vv h^c_m+\vv h^p_m)\rVert^2/d_h.
+\end{align}
+三项分工：\textbf{CMD} 比较前 $K$ 阶矩，把不变子空间拉近（不需要判别器，但只对齐批内的边缘分布）；\textbf{diff} 中 $\vv H^{c\top}\vv H^p$ 的元素是批内维度间的相关，令其为 0 即要求线性无关，即推开；\textbf{recon} 防止推开后退化成零向量 [析]。
+
+\textbf{4 训练}：BERT-base；Facet（MOSI 47 维 / MOSEI 35 维）、COVAREP 74 维；词级对齐；MOSI 的 $(\alpha,\beta,\gamma)=(1.0,0.3,1.0)$，MOSEI 为 $(0.7,0.3,0.7)$；$K=5$；学习率 $10^{-4}$；三个数据集的激活函数各不相同 \src{T6}。
+
+\textbf{5 结果}\src{T1–2, T4}：MOSI 0.783 / 0.761 / 81.8|83.4（Has0|Non0）/ A7 42.3；MOSEI 0.555 / 0.756 / 83.6|85.5。MOSI 消融（MAE / Corr）：去语言 \textbf{1.450 / 0.041}；去视觉 0.798 / 0.756；去声学 0.849 / 0.732；去 $\mathcal L_{sim}$ 0.807；去 $\mathcal L_{diff}$ 0.824；去 $\mathcal L_{recon}$ 0.794；不拆子空间 0.810。\textbf{读法}：语言决定一切；三项正则中 diff 作用最大；子空间拆分在 MOSEI 上只带来 Corr +0.004。
+
+\textbf{6 代码}[码]：(i) 三个独立解码器 \code{recon\_t/v/a}（\code{models.py} L120），论文是共享解码器；(ii) 重建目标是 \code{project} 层的输出，梯度不截断（\code{solver.py} L362–364），可以靠缩小尺度降低损失，有 LayerNorm 部分限制 [析]；(iii) 编码器为单层 Linear + Sigmoid（L96–114）；(iv) CMD 省略了 $1/|b-a|^k$，因为 Sigmoid 输出在 $[0,1]$ 内所以恰好等价 [析]；(v) diff 用 \code{mean} 而非 Frobenius 平方和，相当于 $\beta$ 缩小 $d_h^2$ 倍（\code{functions.py} L73）；(vi) 融合 Transformer 只有 1 层、2 个头（L159）。
+
+\textbf{7 瓶颈}
+\begin{itemize}
+\item \textbf{计算}：融合开销可以忽略；4 个损失权重加激活函数需按数据集调，LNLN 作者也指出多项损失难调 [原] \src{LNLN Lim.}。
+\item \textbf{表达}：正交只约束批内的\textbf{线性}相关，非线性依赖不受约束；CMD 只对齐边缘分布，没有样本级配对；表示是句级的 [析]。只用不变表示时 Corr 降到 0.737，作者认为不变表示“过于受限”[原] \src{§5.2.3}，这与 SIMS 中单模态标签互相不一致相符 [析]。
+\item \textbf{依赖}：需要对齐；强依赖文本，作者承认这部分源于人工转录与 BERT [原] \src{§5.2.1}。
+\item \textbf{鲁棒性}：测试时 30\% 样本语言置零，F1 下降 11.53；加噪下降 9.96 [后] \src{Hazarika T3}。LNLN 随机缺失（平均）下为 71.49 / 70.33；但只缺声学与视觉时为 83.28 / 81.24，几乎不变 \src{LNLN T2, 附录}，即鲁棒性完全取决于文本 [析]。
+\item \textbf{批评/现状}：MMSA 复现 MOSI 83.54，复现性好；MOSEI 84.67，被 Self-MM、CENET 超过。解耦路线被大量继承，但“不变子空间承载共享情感”这一核心假设没有被直接检验；文本依赖未解决。
+\end{itemize}
+
+%=====================================================
+\subsection{MAG-BERT（ACL 2020）}
+\textbf{1 动机}：前人都在冻结的词向量上融合，预训练 Transformer 本身从未接收非语言信息 \src{§1}。
+
+\textbf{2 架构}：BERT 某层输出 $\vv Z\in\R^{N\times768}$，加上词对齐的 $\vv A,\vv V$ → MAG 逐 token 算位移 → LayerNorm + Dropout → 回到 BERT 后续层 → \code{[CLS]} → 回归。
+
+\textbf{3 数学}（Eq.1–5）：
+\begin{gather}
+\vv g_i^v=R(\vv W_{gv}[\vv Z_i;\vv V_i]+\vv b_v),\quad \vv g_i^a=R(\vv W_{ga}[\vv Z_i;\vv A_i]+\vv b_a),\quad \vv H_i=\vv g_i^a\odot\vv W_a\vv A_i+\vv g_i^v\odot\vv W_v\vv V_i+\vv b_H,\\
+\bar{\vv Z}_i=\vv Z_i+\alpha_i\vv H_i,\qquad \alpha_i=\min\big(\beta\lVert\vv Z_i\rVert_2/\lVert\vv H_i\rVert_2,\ 1\big).
+\end{gather}
+门同时看词和非语言特征，所以同一个表情在不同词上权重不同。\textbf{缩放的作用}：若 $\lVert\vv H\rVert\le\beta\lVert\vv Z\rVert$，则 $\alpha=1$；否则 $\lVert\alpha\vv H\rVert=\beta\lVert\vv Z\rVert$。因此恒有 $\lVert\bar{\vv Z}_i-\vv Z_i\rVert\le\beta\lVert\vv Z_i\rVert$：位移被限制在以原词向量为中心的球内，只能微调词义，不会把表示推到预训练模型没见过的区域 [析]。
+\textbf{插入位置}（MAG-XLNet，T2）：Embedding 层后 80.1；第 1 层 \textbf{85.6}；第 4/6/8/12 层 84.1/84.1/83.8/83.6；所有层 64.0；输入层相加/拼接 60.0/55.8。作者认为靠前的层更合适 [原]；全部注入严重破坏预训练表示 [析]。
+
+\textbf{4 训练}：COVAREP / FACET，P2FA 词级平均；文本为 YouTube 转录加人工校正；学习率与 dropout 网格搜索。论文\textbf{未报}批大小、轮数、$\beta$、主结果用哪一层。代码默认 $\beta$=1、dropout 0.5、学习率 $10^{-5}$、批大小 48、MSE 损失。
+
+\textbf{5 结果}（MOSI，BA 两种口径 / MAE / Corr）\src{T1}：BERT 微调（仅文本）83.5|85.2 / 0.739 / 0.782；MAG-BERT 84.2|86.1 / 0.712 / 0.796；XLNet 84.7|86.7；MAG-XLNet 85.7|87.9 / 0.675 / 0.821；MulT（BERT 特征）81.5|84.1。随机初始化 BERT 后 MAG-BERT 只有 70.1 \src{§6.6}。MOSEI：MAG-BERT 84.7 对 BERT 83.9 \src{§6.5}。\textbf{读法}：非语言净增益 $<$1 个百分点；性能绝大部分来自预训练语言模型 [析]。没有分模态消融。
+
+\textbf{6 代码}[码]：(i) $R$ 是 ReLU，门是 768 维向量且无上界（\code{modeling.py} L27–28），论文只说“非线性”和标量偏置；(ii) 没有独立的 $\vv b_H$（L30）；(iii) BERT 版把 MAG 放在 \textbf{embedding 之后}（\code{bert.py} L219），即 XLNet 实验中较差的“E”位置，BERT 是否做过扫描 [?]；(iv) MAE/Corr 只在非零样本上算（L465–471）；(v) 每个 epoch 测试并记录 \code{max(test\_accuracies)}（L520），种子默认随机。
+
+\textbf{7 瓶颈}
+\begin{itemize}
+\item \textbf{计算}：MAG 开销可以忽略，但每次都要微调整个 PLM；作者因此在 MOSEI 上只比较了少数模型 [原]。
+\item \textbf{表达}：(i) 非语言只能做有界扰动，文本与表情冲突（如讽刺）时上界会卡住修正 [析]；(ii) 只在词的位置注入，停顿、无词的笑声或叹气都会丢失 [析]；(iii) 声学与视觉在 $\vv H$ 中是\textbf{加和}，彼此不直接交互 [析]。
+\item \textbf{依赖}：必须词级对齐并与 WordPiece 对应；结构上无法处理文本缺失；依赖预训练（随机初始化后掉 14 个百分点）[析]。没有鲁棒性实验。
+\item \textbf{批评/现状}：文本编码器越强，有无文本的差距越大 [后] \src{MissMAC §5.4}，MAG 路线押注的恰恰是更强的文本编码器。“PLM 加非语言注入”延续到 MLLM 时代，固化了“文本是主干”的假设。
+\end{itemize}
