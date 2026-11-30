@@ -1,0 +1,156 @@
+START tfn
+MMSA - Result for seed 1111: {'Mult_acc_2': np.float64(0.8009), 'Mult_acc_3': np.float64(0.6608), 'Mult_acc_5': np.float64(0.3873), 'F1_score': 0.8025, 'MAE': np.float64(0.4249), 'Corr': np.float64(0.5983), 'Loss': 0.426}
+MMSA - Result for seed 1112: {'Mult_acc_2': np.float64(0.7418), 'Mult_acc_3': np.float64(0.6346), 'Mult_acc_5': np.float64(0.3523), 'F1_score': 0.7466, 'MAE': np.float64(0.44), 'Corr': np.float64(0.5751), 'Loss': 0.4405}
+MMSA - Result for seed 1113: {'Mult_acc_2': np.float64(0.7812), 'Mult_acc_3': np.float64(0.674), 'Mult_acc_5': np.float64(0.4333), 'F1_score': 0.7832, 'MAE': np.float64(0.4267), 'Corr': np.float64(0.5826), 'Loss': 0.4269}
+MMSA - Result for seed 1114: {'Mult_acc_2': np.float64(0.7702), 'Mult_acc_3': np.float64(0.663), 'Mult_acc_5': np.float64(0.4114), 'F1_score': 0.7718, 'MAE': np.float64(0.4367), 'Corr': np.float64(0.5557), 'Loss': 0.4351}
+MMSA - Result for seed 1115: {'Mult_acc_2': np.float64(0.7724), 'Mult_acc_3': np.float64(0.6127), 'Mult_acc_5': np.float64(0.302), 'F1_score': 0.7646, 'MAE': np.float64(0.4686), 'Corr': np.float64(0.5537), 'Loss': 0.4595}
+START lmf
+MMSA - Result for seed 1111: {'Mult_acc_2': np.float64(0.7637), 'Mult_acc_3': np.float64(0.6565), 'Mult_acc_5': np.float64(0.3851), 'F1_score': 0.7637, 'MAE': np.float64(0.4447), 'Corr': np.float64(0.5668), 'Loss': 0.4471}
+MMSA - Result for seed 1112: {'Mult_acc_2': np.float64(0.7746), 'Mult_acc_3': np.float64(0.6543), 'Mult_acc_5': np.float64(0.407), 'F1_score': 0.7719, 'MAE': np.float64(0.4252), 'Corr': np.float64(0.6115), 'Loss': 0.4704}
+MMSA - Result for seed 1113: {'Mult_acc_2': np.float64(0.7724), 'Mult_acc_3': np.float64(0.6608), 'Mult_acc_5': np.float64(0.3786), 'F1_score': 0.7737, 'MAE': np.float64(0.4435), 'Corr': np.float64(0.5791), 'Loss': 0.4573}
+MMSA - Result for seed 1114: {'Mult_acc_2': np.float64(0.7921), 'Mult_acc_3': np.float64(0.6674), 'Mult_acc_5': np.float64(0.4048), 'F1_score': 0.7859, 'MAE': np.float64(0.4313), 'Corr': np.float64(0.6038), 'Loss': 0.4223}
+MMSA - Result for seed 1115: {'Mult_acc_2': np.float64(0.7527), 'Mult_acc_3': np.float64(0.6543), 'Mult_acc_5': np.float64(0.3895), 'F1_score': 0.7535, 'MAE': np.float64(0.4494), 'Corr': np.float64(0.5614), 'Loss': 0.4447}
+START mfn
+MMSA - Result for seed 1111: {'Mult_acc_2': np.float64(0.7593), 'Mult_acc_3': np.float64(0.6411), 'Mult_acc_5': np.float64(0.3873), 'F1_score': 0.7611, 'MAE': np.float64(0.4393), 'Corr': np.float64(0.5796), 'Loss': 0.4434}
+MMSA - Result for seed 1112: {'Mult_acc_2': np.float64(0.7768), 'Mult_acc_3': np.float64(0.663), 'Mult_acc_5': np.float64(0.4114), 'F1_score': 0.7739, 'MAE': np.float64(0.4396), 'Corr': np.float64(0.5613), 'Loss': 0.4409}
+MMSA - Result for seed 1113: {'Mult_acc_2': np.float64(0.7724), 'Mult_acc_3': np.float64(0.6368), 'Mult_acc_5': np.float64(0.3392), 'F1_score': 0.7683, 'MAE': np.float64(0.4529), 'Corr': np.float64(0.5627), 'Loss': 0.4408}
+MMSA - Result for seed 1114: {'Mult_acc_2': np.float64(0.7834), 'Mult_acc_3': np.float64(0.6718), 'Mult_acc_5': np.float64(0.4114), 'F1_score': 0.7822, 'MAE': np.float64(0.4317), 'Corr': np.float64(0.5745), 'Loss': 0.4437}
+MMSA - Result for seed 1115: {'Mult_acc_2': np.float64(0.7702), 'Mult_acc_3': np.float64(0.6652), 'Mult_acc_5': np.float64(0.3742), 'F1_score': 0.7685, 'MAE': np.float64(0.4425), 'Corr': np.float64(0.568), 'Loss': 0.4469}
+START mult
+MMSA - Result for seed 1111: {'Mult_acc_2': np.float64(0.7746), 'Mult_acc_3': np.float64(0.6455), 'Mult_acc_5': np.float64(0.3654), 'F1_score': 0.7725, 'MAE': np.float64(0.4449), 'Corr': np.float64(0.5787), 'Loss': 0.4563}
+MMSA - Result for seed 1112: {'Mult_acc_2': np.float64(0.7877), 'Mult_acc_3': np.float64(0.6521), 'Mult_acc_5': np.float64(0.3807), 'F1_score': 0.7801, 'MAE': np.float64(0.4401), 'Corr': np.float64(0.5853), 'Loss': 0.4499}
+MMSA - Result for seed 1113: {'Mult_acc_2': np.float64(0.7637), 'Mult_acc_3': np.float64(0.6521), 'Mult_acc_5': np.float64(0.3895), 'F1_score': 0.7622, 'MAE': np.float64(0.4415), 'Corr': np.float64(0.5927), 'Loss': 0.4588}
+MMSA - Result for seed 1114: {'Mult_acc_2': np.float64(0.7834), 'Mult_acc_3': np.float64(0.6324), 'Mult_acc_5': np.float64(0.3764), 'F1_score': 0.7803, 'MAE': np.float64(0.4468), 'Corr': np.float64(0.5614), 'Loss': 0.4475}
+START mult-1115
+MMSA - Result for seed 1115: {'Mult_acc_2': np.float64(0.7593), 'Mult_acc_3': np.float64(0.6499), 'Mult_acc_5': np.float64(0.3851), 'F1_score': 0.7623, 'MAE': np.float64(0.4428), 'Corr': np.float64(0.5865), 'Loss': 0.4469}
+START misa-1111
+MMSA - Result for seed 1111: {'Mult_acc_2': np.float64(0.7746), 'Mult_acc_3': np.float64(0.6368), 'Mult_acc_5': np.float64(0.372), 'F1_score': 0.773, 'MAE': np.float64(0.4506), 'Corr': np.float64(0.5634), 'Loss': 0.3345}
+START misa-1112
+MMSA - Result for seed 1112: {'Mult_acc_2': np.float64(0.7768), 'Mult_acc_3': np.float64(0.628), 'Mult_acc_5': np.float64(0.2713), 'F1_score': 0.7728, 'MAE': np.float64(0.4684), 'Corr': np.float64(0.5715), 'Loss': 0.3156}
+START misa-1113
+MMSA - Result for seed 1113: {'Mult_acc_2': np.float64(0.7637), 'Mult_acc_3': np.float64(0.6346), 'Mult_acc_5': np.float64(0.407), 'F1_score': 0.7632, 'MAE': np.float64(0.4443), 'Corr': np.float64(0.5613), 'Loss': 0.3387}
+START misa-1114
+MMSA - Result for seed 1114: {'Mult_acc_2': np.float64(0.7505), 'Mult_acc_3': np.float64(0.6149), 'Mult_acc_5': np.float64(0.372), 'F1_score': 0.7533, 'MAE': np.float64(0.4483), 'Corr': np.float64(0.5524), 'Loss': 0.3518}
+START misa-1115
+MMSA - Result for seed 1115: {'Mult_acc_2': np.float64(0.7834), 'Mult_acc_3': np.float64(0.6455), 'Mult_acc_5': np.float64(0.3939), 'F1_score': 0.7848, 'MAE': np.float64(0.4371), 'Corr': np.float64(0.5718), 'Loss': 0.3238}
+START bert_mag-1111
+MMSA - Result for seed 1111: {'Mult_acc_2': np.float64(0.6937), 'Mult_acc_3': np.float64(0.5427), 'Mult_acc_5': np.float64(0.2123), 'F1_score': 0.5682, 'MAE': np.float64(0.5883), 'Corr': np.float64(0.1681), 'Loss': 0.5834}
+START bert_mag-1112
+MMSA - Result for seed 1112: {'Mult_acc_2': np.float64(0.6937), 'Mult_acc_3': np.float64(0.5427), 'Mult_acc_5': np.float64(0.2123), 'F1_score': 0.5682, 'MAE': np.float64(0.5934), 'Corr': np.float64(0.1727), 'Loss': 0.5935}
+START bert_mag-1113
+MMSA - Result for seed 1113: {'Mult_acc_2': np.float64(0.6937), 'Mult_acc_3': np.float64(0.5427), 'Mult_acc_5': np.float64(0.2123), 'F1_score': 0.5682, 'MAE': np.float64(0.5889), 'Corr': np.float64(-0.0481), 'Loss': 0.5789}
+START bert_mag-1114
+MMSA - Result for seed 1114: {'Mult_acc_2': np.float64(0.6937), 'Mult_acc_3': np.float64(0.5427), 'Mult_acc_5': np.float64(0.2123), 'F1_score': 0.5682, 'MAE': np.float64(0.5887), 'Corr': np.float64(0.0731), 'Loss': 0.5829}
+START bert_mag-1115
+MMSA - Result for seed 1115: {'Mult_acc_2': np.float64(0.6937), 'Mult_acc_3': np.float64(0.5427), 'Mult_acc_5': np.float64(0.2123), 'F1_score': 0.5682, 'MAE': np.float64(0.5889), 'Corr': np.float64(0.0446), 'Loss': 0.5902}
+
+--- results/tfn.csv ---
+Model,Mult_acc_2,Mult_acc_3,Mult_acc_5,F1_score,MAE,Corr,Loss
+tfn,"(np.float64(77.33), np.float64(1.91))","(np.float64(64.9), np.float64(2.23))","(np.float64(37.73), np.float64(4.62))","(np.float64(77.37), np.float64(1.87))","(np.float64(43.94), np.float64(1.57))","(np.float64(57.31), np.float64(1.68))","(np.float64(43.76), np.float64(1.22))"
+
+--- results/lmf.csv ---
+Model,Mult_acc_2,Mult_acc_3,Mult_acc_5,F1_score,MAE,Corr,Loss
+lmf,"(np.float64(77.11), np.float64(1.3))","(np.float64(65.87), np.float64(0.5))","(np.float64(39.3), np.float64(1.11))","(np.float64(76.97), np.float64(1.08))","(np.float64(43.88), np.float64(0.91))","(np.float64(58.45), np.float64(1.99))","(np.float64(44.84), np.float64(1.59))"
+
+--- results/mfn.csv ---
+Model,Mult_acc_2,Mult_acc_3,Mult_acc_5,F1_score,MAE,Corr,Loss
+mfn,"(np.float64(77.24), np.float64(0.8))","(np.float64(65.56), np.float64(1.4))","(np.float64(38.47), np.float64(2.69))","(np.float64(77.08), np.float64(0.7))","(np.float64(44.12), np.float64(0.69))","(np.float64(56.92), np.float64(0.7))","(np.float64(44.31), np.float64(0.22))"
+
+--- results/remaining/bert_mag-1111.csv ---
+Model,Mult_acc_2,Mult_acc_3,Mult_acc_5,F1_score,MAE,Corr,Loss
+bert_mag,"(np.float64(69.37), np.float64(0.0))","(np.float64(54.27), np.float64(0.0))","(np.float64(21.23), np.float64(0.0))","(np.float64(56.82), np.float64(0.0))","(np.float64(58.83), np.float64(0.0))","(np.float64(16.81), np.float64(0.0))","(np.float64(58.34), np.float64(0.0))"
+
+--- results/remaining/bert_mag-1112.csv ---
+Model,Mult_acc_2,Mult_acc_3,Mult_acc_5,F1_score,MAE,Corr,Loss
+bert_mag,"(np.float64(69.37), np.float64(0.0))","(np.float64(54.27), np.float64(0.0))","(np.float64(21.23), np.float64(0.0))","(np.float64(56.82), np.float64(0.0))","(np.float64(59.34), np.float64(0.0))","(np.float64(17.27), np.float64(0.0))","(np.float64(59.35), np.float64(0.0))"
+
+--- results/remaining/bert_mag-1113.csv ---
+Model,Mult_acc_2,Mult_acc_3,Mult_acc_5,F1_score,MAE,Corr,Loss
+bert_mag,"(np.float64(69.37), np.float64(0.0))","(np.float64(54.27), np.float64(0.0))","(np.float64(21.23), np.float64(0.0))","(np.float64(56.82), np.float64(0.0))","(np.float64(58.89), np.float64(0.0))","(np.float64(-4.81), np.float64(0.0))","(np.float64(57.89), np.float64(0.0))"
+
+--- results/remaining/bert_mag-1114.csv ---
+Model,Mult_acc_2,Mult_acc_3,Mult_acc_5,F1_score,MAE,Corr,Loss
+bert_mag,"(np.float64(69.37), np.float64(0.0))","(np.float64(54.27), np.float64(0.0))","(np.float64(21.23), np.float64(0.0))","(np.float64(56.82), np.float64(0.0))","(np.float64(58.87), np.float64(0.0))","(np.float64(7.31), np.float64(0.0))","(np.float64(58.29), np.float64(0.0))"
+
+--- results/remaining/bert_mag-1115.csv ---
+Model,Mult_acc_2,Mult_acc_3,Mult_acc_5,F1_score,MAE,Corr,Loss
+bert_mag,"(np.float64(69.37), np.float64(0.0))","(np.float64(54.27), np.float64(0.0))","(np.float64(21.23), np.float64(0.0))","(np.float64(56.82), np.float64(0.0))","(np.float64(58.89), np.float64(0.0))","(np.float64(4.46), np.float64(0.0))","(np.float64(59.02), np.float64(0.0))"
+
+--- results/remaining/misa-1111.csv ---
+Model,Mult_acc_2,Mult_acc_3,Mult_acc_5,F1_score,MAE,Corr,Loss
+misa,"(np.float64(77.46), np.float64(0.0))","(np.float64(63.68), np.float64(0.0))","(np.float64(37.2), np.float64(0.0))","(np.float64(77.3), np.float64(0.0))","(np.float64(45.06), np.float64(0.0))","(np.float64(56.34), np.float64(0.0))","(np.float64(33.45), np.float64(0.0))"
+
+--- results/remaining/misa-1112.csv ---
+Model,Mult_acc_2,Mult_acc_3,Mult_acc_5,F1_score,MAE,Corr,Loss
+misa,"(np.float64(77.68), np.float64(0.0))","(np.float64(62.8), np.float64(0.0))","(np.float64(27.13), np.float64(0.0))","(np.float64(77.28), np.float64(0.0))","(np.float64(46.84), np.float64(0.0))","(np.float64(57.15), np.float64(0.0))","(np.float64(31.56), np.float64(0.0))"
+
+--- results/remaining/misa-1113.csv ---
+Model,Mult_acc_2,Mult_acc_3,Mult_acc_5,F1_score,MAE,Corr,Loss
+misa,"(np.float64(76.37), np.float64(0.0))","(np.float64(63.46), np.float64(0.0))","(np.float64(40.7), np.float64(0.0))","(np.float64(76.32), np.float64(0.0))","(np.float64(44.43), np.float64(0.0))","(np.float64(56.13), np.float64(0.0))","(np.float64(33.87), np.float64(0.0))"
+
+--- results/remaining/misa-1114.csv ---
+Model,Mult_acc_2,Mult_acc_3,Mult_acc_5,F1_score,MAE,Corr,Loss
+misa,"(np.float64(75.05), np.float64(0.0))","(np.float64(61.49), np.float64(0.0))","(np.float64(37.2), np.float64(0.0))","(np.float64(75.33), np.float64(0.0))","(np.float64(44.83), np.float64(0.0))","(np.float64(55.24), np.float64(0.0))","(np.float64(35.18), np.float64(0.0))"
+
+--- results/remaining/misa-1115.csv ---
+Model,Mult_acc_2,Mult_acc_3,Mult_acc_5,F1_score,MAE,Corr,Loss
+misa,"(np.float64(78.34), np.float64(0.0))","(np.float64(64.55), np.float64(0.0))","(np.float64(39.39), np.float64(0.0))","(np.float64(78.48), np.float64(0.0))","(np.float64(43.71), np.float64(0.0))","(np.float64(57.18), np.float64(0.0))","(np.float64(32.38), np.float64(0.0))"
+
+--- results/remaining/mult-1115.csv ---
+Model,Mult_acc_2,Mult_acc_3,Mult_acc_5,F1_score,MAE,Corr,Loss
+mult,"(np.float64(75.93), np.float64(0.0))","(np.float64(64.99), np.float64(0.0))","(np.float64(38.51), np.float64(0.0))","(np.float64(76.23), np.float64(0.0))","(np.float64(44.28), np.float64(0.0))","(np.float64(58.65), np.float64(0.0))","(np.float64(44.69), np.float64(0.0))"
+
+--- pip freeze ---
+certifi==2026.11.20
+charset-normalizer==3.5.3
+cloudpickle==3.1.3
+easydict==1.14
+einops==0.8.2
+filelock==4.1.0
+fsspec==2026.9.0
+hf-xet==1.8.0
+huggingface_hub==0.36.2
+idna==3.20
+Jinja2==3.1.6
+joblib==1.6.0
+MarkupSafe==3.0.3
+MMSA==2.2.1
+mpmath==1.3.0
+networkx==3.4.2
+numpy==2.2.6
+nvidia-cublas-cu12==12.8.3.14
+nvidia-cuda-cupti-cu12==12.8.57
+nvidia-cuda-nvrtc-cu12==12.8.61
+nvidia-cuda-runtime-cu12==12.8.57
+nvidia-cudnn-cu12==9.7.1.26
+nvidia-cufft-cu12==11.3.3.41
+nvidia-cufile-cu12==1.13.0.11
+nvidia-curand-cu12==10.3.9.55
+nvidia-cusolver-cu12==11.7.2.55
+nvidia-cusparse-cu12==12.5.7.53
+nvidia-cusparselt-cu12==0.6.3
+nvidia-ml-py3==7.352.0
+nvidia-nccl-cu12==2.26.2
+nvidia-nvjitlink-cu12==12.8.61
+nvidia-nvtx-cu12==12.8.55
+packaging @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_packaging_1785888127/work
+pandas==2.3.3
+python-dateutil==3.0.0
+pytz==2026.6
+PyYAML==6.0.4
+regex==2026.9.29
+requests==2.34.2
+safetensors==0.8.0
+scikit-learn==1.7.2
+scipy==1.15.3
+six==1.17.0
+sympy==1.14.0
+threadpoolctl==3.8.0
+tokenizers==0.22.2
+torch==2.7.1+cu128
+tqdm==4.70.1
+transformers==4.57.6
+triton==3.3.1
+typing_extensions==4.16.0
+tzdata==2026.6
+urllib3==2.8.0

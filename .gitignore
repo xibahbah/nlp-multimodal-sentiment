@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+.env
+.env.*
+Processed/
+Raw/
+bert-base-chinese/
+*.pkl
+*.pt
+*.pth
+*.bin
+*.safetensors
